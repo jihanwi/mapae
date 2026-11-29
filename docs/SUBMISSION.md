@@ -2,7 +2,7 @@
 
 > 최종 배포 기준 (M5, GIWA Sepolia · 배포 전부 verified). 전체 주소 표: [`docs/DEPLOYMENTS.md`](DEPLOYMENTS.md)
 >
-> **🌐 MVP 데모: https://jihanwi.github.io/mapae/** — 지갑 연결 → 온보딩 2클릭(테스트 KRWs + 실명 인증 데모) →
+> **🌐 MVP 데모: https://mapae-gasok-7k2.vercel.app** — 지갑 연결 → 온보딩 2클릭(테스트 KRWs + 실명 인증 데모) →
 > 라이브 공모(홈 최상단의 「응모중」 카드) 응모 → 정산된 회원권으로 거래·리딤·후원 체험. 아래 explorer 워크스루와 같은 컨트랙트를 사용한다.
 >
 > 체험 공모는 48시간 주기로 새로 열립니다 — 응모 기간 12~48시간 밴드가 온체인에 강제돼
