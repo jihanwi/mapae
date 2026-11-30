@@ -1,4 +1,28 @@
-# MAPAE — 심사위원용 5분 워크스루 (GASOK 1기)
+# MAPAE: 심사위원 안내 (GASOK Phase 4)
+
+마패는 GIWA의 토큰 런치패드입니다. 본딩커브 발행과 정가 공모 두 가지 길이 있고, 둘 다 고객확인(도장)을 마친 지갑만 발행할 수 있습니다.
+규칙과 컨트랙트 주소는 [`README.md`](../README.md), 화면별 설명은 [GitBook](https://mapae.gitbook.io/mapae)에 있습니다.
+
+**심사용 앱: https://mapae-gasok-7k2.vercel.app** (GIWA Sepolia 테스트넷, 로그인 없음)
+
+1. 지갑 없이: 토큰 목록에서 예정, 실명 전용, 졸업 토큰을, 공모 목록에서 정산 완료와 환불된 공모를 볼 수 있습니다.
+2. 지갑을 연결하고 "거래 준비하기"에서 테스트 ETH, 테스트넷 실명 인증, 테스트 KRWs를 받습니다. 인증 전에는 실명 전용 토큰 매수가 막힙니다.
+3. "발행"에서 "시각 정하기"로 예고 발행하면 시작 전에는 발행자도 살 수 없고, 시작 후 10분은 "한도까지" 매수가 총공급의 2%에서 멈춥니다.
+
+| 컨트랙트 | 주소 |
+|---|---|
+| CurveFactory (v3.6) | [`0xC872B81fBFE7853531970F1aFBC1ab6b47078Cc5`](https://sepolia-explorer.giwa.io/address/0xC872B81fBFE7853531970F1aFBC1ab6b47078Cc5) |
+| MapaeFactory (v3.4-L1) | [`0x3D3aD542A0953797B5537f19d6aEc84C8b6FC227`](https://sepolia-explorer.giwa.io/address/0x3D3aD542A0953797B5537f19d6aEc84C8b6FC227) |
+| FeeRouter (v3.3-L1) | [`0xC8EF125aa945aF92144ECadc39CeE1a0b7415a70`](https://sepolia-explorer.giwa.io/address/0xC8EF125aa945aF92144ECadc39CeE1a0b7415a70) |
+| DojangAnyOf | [`0x87326FbbF76e724bA2bA954dAc04c3B939999f84`](https://sepolia-explorer.giwa.io/address/0x87326FbbF76e724bA2bA954dAc04c3B939999f84) |
+
+모두 Blockscout에서 소스가 검증돼 있습니다. 전체 배포 기록은 [`docs/DEPLOYMENTS.md`](DEPLOYMENTS.md)에 있습니다.
+
+---
+
+아래는 GASOK 1기 제출 때의 기록입니다. 당시 마패는 크리에이터 회원권 플랫폼이었고, 이 컨트랙트들은 GIWA Sepolia에 그대로 남아 있지만 지금 웹 앱에는 나오지 않습니다.
+
+## (기록) 심사위원용 5분 워크스루 (GASOK 1기)
 
 > 최종 배포 기준 (M5, GIWA Sepolia · 배포 전부 verified). 전체 주소 표: [`docs/DEPLOYMENTS.md`](DEPLOYMENTS.md)
 >
