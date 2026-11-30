@@ -465,10 +465,10 @@ contract OfferingUnitTest is OfferingTestBase {
     }
 
     function test_Claim_HappyPathWithRefund() public {
-        _settleSingle(30e18, 10_000e18); // raised 290k, 10k refundable
+        _settleSingle(29e18, 10_000e18); // raised 290k, 10k refundable
         vm.prank(fan1);
-        offering.claim(30e18, 10_000e18, new bytes32[](0));
-        assertEq(offering.token().balanceOf(fan1), 30e18);
+        offering.claim(29e18, 10_000e18, new bytes32[](0));
+        assertEq(offering.token().balanceOf(fan1), 29e18);
         assertEq(krw.balanceOf(fan1), 10_000e18);
         assertTrue(offering.hasClaimed(fan1));
     }
@@ -489,28 +489,138 @@ contract OfferingUnitTest is OfferingTestBase {
         vm.stopPrank();
     }
 
-    /// D2: a manipulated root cannot pull more tokens than totalSold.
+    /// C1: a manipulated single-wallet root now trips the per-wallet bound before the D2 cap.
     function test_Claim_TokenCapBlocksManipulatedRoot() public {
         commitAs(offering, fan1, 300_000e18);
         _warpPastDeadline();
         uint256 totalSold = 30e18;
-        // Malicious root allocates totalSold + 1 to fan1 — settle sanity can't see
-        // inside the root, but the claim-side cap must catch it.
+        // Malicious root allocates totalSold + 1 to fan1: cost + refund > committed.
         offering.settle(leafFor(fan1, totalSold + 1, 0), totalSold, 300_000e18, bytes32(0));
         vm.prank(fan1);
-        vm.expectRevert(IOffering.AccountingCapExceeded.selector);
+        vm.expectRevert(IOffering.LeafMismatch.selector);
         offering.claim(totalSold + 1, 0, new bytes32[](0));
     }
 
-    /// D2: a manipulated root cannot pull more payment than totalCommitted − totalRaised.
+    /// C1: a refund above the wallet's own residual trips the per-wallet bound before the D2 cap.
     function test_Claim_RefundCapBlocksManipulatedRoot() public {
         commitAs(offering, fan1, 300_000e18);
         _warpPastDeadline();
-        // raised 290k → only 10k legitimately refundable; root claims 10k + 1
+        // raised 290k -> only 10k legitimately refundable; root claims 10k + 1
         offering.settle(leafFor(fan1, 29e18, 10_000e18 + 1), 29e18, 290_000e18, bytes32(0));
         vm.prank(fan1);
-        vm.expectRevert(IOffering.AccountingCapExceeded.selector);
+        vm.expectRevert(IOffering.LeafMismatch.selector);
         offering.claim(29e18, 10_000e18 + 1, new bytes32[](0));
+    }
+
+    /// @dev Two-leaf OZ tree: root = commutative keccak of the sorted pair, proof for one leaf = [other].
+    function _pairRoot(bytes32 a, bytes32 b) internal pure returns (bytes32) {
+        return a < b ? keccak256(abi.encode(a, b)) : keccak256(abi.encode(b, a));
+    }
+
+    function _one(bytes32 x) internal pure returns (bytes32[] memory p) {
+        p = new bytes32[](1);
+        p[0] = x;
+    }
+
+    /// D2 token cap still live: every leaf satisfies the per-wallet bound, but settle's
+    /// totalSold_ is below Σ allocation, so the second claim must hit AccountingCapExceeded.
+    function test_Claim_TokenCapStillBindsAcrossWallets() public {
+        commitAs(offering, fan1, 300_000e18);
+        commitAs(offering, fan2, 200_000e18);
+        _warpPastDeadline();
+        bytes32 l1 = leafFor(fan1, 30e18, 0);
+        bytes32 l2 = leafFor(fan2, 20e18, 0);
+        offering.settle(_pairRoot(l1, l2), 49e18, 490_000e18, bytes32(0));
+
+        vm.prank(fan1);
+        offering.claim(30e18, 0, _one(l2));
+        vm.prank(fan2);
+        vm.expectRevert(IOffering.AccountingCapExceeded.selector);
+        offering.claim(20e18, 0, _one(l1));
+    }
+
+    /// D2 refund cap still live: per-wallet bound holds for each leaf, but settle's totalRaised_
+    /// leaves less refundable than Σ refund, so the second claim must hit AccountingCapExceeded.
+    function test_Claim_RefundCapStillBindsAcrossWallets() public {
+        commitAs(offering, fan1, 300_000e18);
+        commitAs(offering, fan2, 200_000e18);
+        _warpPastDeadline();
+        bytes32 l1 = leafFor(fan1, 29e18, 10_000e18);
+        bytes32 l2 = leafFor(fan2, 20e18, 0);
+        // refundable = 500k - 495k = 5k < 10k
+        offering.settle(_pairRoot(l1, l2), 50e18, 495_000e18, bytes32(0));
+
+        vm.prank(fan2);
+        offering.claim(20e18, 0, _one(l1));
+        vm.prank(fan1);
+        vm.expectRevert(IOffering.AccountingCapExceeded.selector);
+        offering.claim(29e18, 10_000e18, _one(l2));
+    }
+
+    // ------------------------------------------------------------------
+    // claim: per-wallet bound (audit C1)
+    // ------------------------------------------------------------------
+
+    /// C1 repro: a root naming a non-participant used to drain totalCommitted and qSale.
+    function test_Claim_NonParticipantCannotClaim() public {
+        address attacker = makeAddr("attacker");
+        commitAs(offering, fan1, 300_000e18);
+        commitAs(offering, fan2, 200_000e18);
+        _warpPastDeadline();
+        uint256 qSale = offering.qSale();
+        uint256 totalCommitted = offering.totalCommitted();
+        offering.settle(leafFor(attacker, qSale, totalCommitted), qSale, 0, bytes32(0));
+
+        vm.prank(attacker);
+        vm.expectRevert(IOffering.NothingToClaim.selector);
+        offering.claim(qSale, totalCommitted, new bytes32[](0));
+        assertEq(krw.balanceOf(address(offering)), totalCommitted);
+        assertEq(offering.token().balanceOf(attacker), 0);
+    }
+
+    function test_Claim_LeafMustMatchCommit_Over() public {
+        _settleSingle(30e18, 1); // 300,000 + 1 > 300,000
+        vm.prank(fan1);
+        vm.expectRevert(IOffering.LeafMismatch.selector);
+        offering.claim(30e18, 1, new bytes32[](0));
+    }
+
+    function test_Claim_LeafMustMatchCommit_Under() public {
+        _settleSingle(29e18, 0); // 290,000 + 0 < 300,000
+        vm.prank(fan1);
+        vm.expectRevert(IOffering.LeafMismatch.selector);
+        offering.claim(29e18, 0, new bytes32[](0));
+    }
+
+    function test_Claim_ExactSplitPasses() public {
+        _settleSingle(29e18, 10_000e18);
+        uint256 krwBefore = krw.balanceOf(address(offering));
+        vm.prank(fan1);
+        offering.claim(29e18, 10_000e18, new bytes32[](0));
+        assertEq(offering.token().balanceOf(fan1), 29e18);
+        assertEq(krw.balanceOf(fan1), 10_000e18);
+        assertEq(krw.balanceOf(address(offering)), krwBefore - 10_000e18);
+        assertEq(offering.committed(fan1), 300_000e18); // snapshot kept for re-verification
+    }
+
+    /// Any leaf built the allocate.js way (refund = committed - floor(allocation * P / 1e18)) passes.
+    function testFuzz_Claim_AllocateJsLeafAlwaysPasses(uint256 committed_, uint256 allocation) public {
+        committed_ = bound(committed_, MIN_COMMIT, WALLET_LIMIT);
+        uint256 maxAlloc = committed_ * 1e18 / PRICE;
+        if (maxAlloc > offering.qSale()) maxAlloc = offering.qSale();
+        allocation = bound(allocation, 0, maxAlloc);
+        uint256 cost = allocation * PRICE / 1e18;
+        uint256 refundAmt = committed_ - cost;
+
+        commitAs(offering, fan1, committed_);
+        _warpPastDeadline();
+        uint256 totalSold = allocation == 0 ? 1 : allocation;
+        offering.settle(leafFor(fan1, allocation, refundAmt), totalSold, cost, bytes32(0));
+
+        vm.prank(fan1);
+        offering.claim(allocation, refundAmt, new bytes32[](0));
+        assertEq(offering.token().balanceOf(fan1), allocation);
+        assertEq(krw.balanceOf(fan1), refundAmt);
     }
 
     // ------------------------------------------------------------------
