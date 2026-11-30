@@ -126,13 +126,16 @@ Dojang 조회가 revert하면 해당 호출도 revert한다(fail-closed, try/cat
   적용되고 `address(0)`으로 비우면 다시 owner 만 정산한다(바꿀 때마다 `SettlerUpdated` 이벤트). settler 는 정산 말고는
   아무 권한이 없고(수수료, 가이드, 소유권, settler 교체 모두 불가), 정산에는 아래 방어선이 owner 와 똑같이 적용된다.
   그 밖의 호출자는 `NotSettleAuthority`로 되돌려진다. v3.3-L1 까지의 공모는 전처럼 owner 만 정산한다.
-- 대신 조작된 루트가 있어도 **초과 인출은 온체인에서 불가능**하다:
+- 대신 루트가 잘못돼도 각 지갑은 **자기 응모금 범위 안에서만** 토큰과 환불을 받는다.
+  응모하지 않은 주소는 아무것도 받지 못한다:
   - settle sanity check: `totalSold ≤ qSale`, `totalRaised ≤ totalCommitted`,
     `totalRaised ≤ totalSold × P`, deadline 이후 · 1회만, 모드 A는 목표 달성 시에만
-  - claim 회계 상한: 누적 클레임 토큰 ≤ `totalSold`,
+  - claim 지갑별 상한(audit C1): `committed[지갑] == 0`이면 `NothingToClaim`,
+    `refund + floor(allocation × P) ≠ committed[지갑]`이면 `LeafMismatch`
+  - claim 회계 상한(이중 방어): 누적 클레임 토큰 ≤ `totalSold`,
     누적 환불 ≤ `totalCommitted − totalRaised`
-- 결론: 오너가 조작할 수 있는 최대치는 "배정을 다르게 나누는 것"이며, 그 사실은
-  공개 재계산으로 즉시 탐지된다. 자금 총량을 부풀리거나 빼돌리는 것은 불가능하다.
+- 남는 위험: 응모자 사이의 배정 비율(누가 토큰을 받고 누가 환불받는지)은 여전히 루트를 믿는다.
+  이 부분은 시드 공개와 공개 재계산으로 탐지한다.
 
 ### 자금 잠김 방지 (D3)
 

@@ -192,6 +192,10 @@ interface IOffering is IPrimaryMarket {
     error SettleSanityFailed();
     /// @notice Claim would exceed the on-chain accounting caps (D2).
     error AccountingCapExceeded();
+    /// @notice Caller has no commit in this offering, so there is nothing to claim.
+    error NothingToClaim();
+    /// @notice Claim leaf does not split the caller's commit exactly (refund + allocation × P ≠ committed).
+    error LeafMismatch();
     /// @notice Caller has no deposit to refund.
     error NothingToRefund();
     /// @notice Decision 62: settle called by neither the owner nor the registry's settler.
@@ -227,6 +231,8 @@ interface IOffering is IPrimaryMarket {
     /// @notice Claim allocated tokens plus any refund, pull-style, with a Merkle proof.
     /// @dev Leaf = keccak256(bytes.concat(keccak256(abi.encode(account, allocation,
     ///      refundAmount)))) — double-hashed (OZ MerkleProof standard).
+    ///      Per-wallet bound: reverts NothingToClaim if the caller never committed, and
+    ///      LeafMismatch unless refundAmount + floor(allocation × price / 1e18) == committed[caller].
     /// @param allocation Membership tokens allocated to the caller.
     /// @param refundAmount Payment tokens to refund to the caller.
     /// @param proof Merkle proof for the caller's leaf.

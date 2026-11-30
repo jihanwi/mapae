@@ -22,8 +22,11 @@ import {PoolFactory} from "./PoolFactory.sol";
 ///
 ///         Trust model (docs/TRUST.md): allocation is computed off-chain
 ///         deterministically and committed as a Merkle root by the platform
-///         owner; on-chain sanity checks and claim-side accounting caps (D2)
-///         make over-withdrawal impossible even under a manipulated root.
+///         owner. On-chain sanity checks, claim-side accounting caps (D2) and the
+///         per-wallet claim bound mean that even under a wrong root each wallet can
+///         only receive tokens and refund within its own commit, and a wallet that
+///         never committed receives nothing. The split between committers (who gets
+///         tokens vs. refund) still trusts the root.
 ///         A challenge period is roadmap, not M1.
 contract Offering is IOffering, Ownable, ReentrancyGuard {
     using SafeERC20 for IERC20;
@@ -426,6 +429,11 @@ contract Offering is IOffering, Ownable, ReentrancyGuard {
         // Double-hashed leaf (OZ MerkleProof standard, second-preimage safe).
         bytes32 leaf = keccak256(bytes.concat(keccak256(abi.encode(msg.sender, allocation, refundAmount))));
         if (!MerkleProof.verify(proof, allocationRoot, leaf)) revert InvalidProof();
+
+        uint256 c = committed[msg.sender];
+        if (c == 0) revert NothingToClaim();
+        // per-wallet bound: a leaf can only split the wallet's own commit into tokens and refund
+        if (refundAmount + allocation * price / WAD != c) revert LeafMismatch();
 
         hasClaimed[msg.sender] = true;
 
