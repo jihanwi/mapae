@@ -13,7 +13,7 @@ contract DeployV3_4_L1Test is DeployV3_3_L1Test {
     address internal owner34 = makeAddr("owner34");
     address internal settler34 = makeAddr("settler34");
 
-    function setUp() public override {
+    function setUp() public virtual override {
         super.setUp();
         l13 = script.deploy(deployer, _reused());
         script34 = new DeployV3_4_L1();
@@ -32,7 +32,7 @@ contract DeployV3_4_L1Test is DeployV3_3_L1Test {
         });
     }
 
-    function test_DeploysFactory_SettingsCopiedRouterReused() public {
+    function test_DeploysFactory_SettingsCopiedRouterReused() public virtual {
         DeployV3_4_L1.Deployed memory d = script34.deploy(deployer, _reused34(), owner34, settler34);
         MapaeFactory nf = d.factory;
         MapaeFactory old = l13.factory;
@@ -52,17 +52,17 @@ contract DeployV3_4_L1Test is DeployV3_3_L1Test {
         assertEq(address(old.feeRouter()), address(l13.feeRouter));
     }
 
-    function test_ZeroSettlerAllowed() public {
+    function test_ZeroSettlerAllowed() public virtual {
         DeployV3_4_L1.Deployed memory d = script34.deploy(deployer, _reused34(), owner34, address(0));
         assertEq(d.factory.settler(), address(0));
     }
 
-    function test_StopsOnZeroOwner() public {
+    function test_StopsOnZeroOwner() public virtual {
         vm.expectRevert(bytes("DeployV3_4_L1: PLATFORM_OWNER is zero"));
         script34.deploy(deployer, _reused34(), address(0), settler34);
     }
 
-    function test_StopsOnWrongRouter() public {
+    function test_StopsOnWrongRouter() public virtual {
         DeployV3_4_L1.Reused memory r = _reused34();
         r.feeRouter = address(v31.feeRouter);
         vm.expectRevert(bytes("DeployV3_4_L1: old factory FeeRouter"));
