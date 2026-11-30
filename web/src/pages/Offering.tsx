@@ -243,25 +243,24 @@ function OfferingView() {
 
             <div className="mt-6 sm:mt-8 flex flex-col gap-5 lg:flex-row lg:items-start lg:gap-8 min-w-0">
                 <div className="contents lg:flex lg:flex-col lg:gap-6 lg:flex-1 lg:min-w-0">
-                    {!o.settled && (
-                        <section className="order-1 lg:order-none bg-ink-800 border border-ink-700 rounded-card p-4 sm:p-6 min-w-0">
-                            <div className="flex items-baseline justify-between gap-3 flex-wrap">
-                                <Eyebrow locale={copy.locale}>{copy.offering.progressEyebrow}</Eyebrow>
-                                <span className="num text-[15px] text-brass-400">
-                                    {copy.offering.ofTarget(pctNum.toFixed(0))}{pctNum > 100 ? ` · ${copy.home.over}` : ""}
-                                </span>
-                            </div>
-                            <div className="mt-3 flex flex-wrap items-baseline gap-x-2">
-                                <span className="num text-[36px] font-medium leading-none">{fmt(o.totalCommitted, 0)}</span>
-                                <span className="text-[12px] text-hanji-400">{copy.offering.targetOf} <span className="num">{fmt(o.raiseTarget, 0)}</span> KRWs</span>
-                            </div>
-                            <div className="mt-4"><Gauge committed={o.totalCommitted} target={o.raiseTarget} height={10} /></div>
-                            <div className="mt-2 text-[13px] text-hanji-400">
-                                {atClose ? copy.offering.totalPrefixAtClose : copy.offering.totalPrefix}<span className="num text-hanji-100">{fmt(o.totalCommitted, 0)}</span>{copy.offering.targetPart(fmt(o.raiseTarget, 0))}
-                                {participants !== undefined && <> · {atClose ? copy.home.participantsAtClose(participants) : copy.home.participants(participants)}</>}
-                            </div>
-                        </section>
-                    )}
+                    {/* shown in every state; after settle or in refunds only the eyebrow changes */}
+                    <section className="order-1 lg:order-none bg-ink-800 border border-ink-700 rounded-card p-4 sm:p-6 min-w-0">
+                        <div className="flex items-baseline justify-between gap-3 flex-wrap">
+                            <Eyebrow locale={copy.locale}>{o.settled || atClose ? copy.offering.progressEyebrowFinal : copy.offering.progressEyebrow}</Eyebrow>
+                            <span className="num text-[15px] text-brass-400">
+                                {copy.offering.ofTarget(pctNum.toFixed(0))}{pctNum > 100 ? ` · ${copy.home.over}` : ""}
+                            </span>
+                        </div>
+                        <div className="mt-3 flex flex-wrap items-baseline gap-x-2">
+                            <span className="num text-[36px] font-medium leading-none">{fmt(o.totalCommitted, 0)}</span>
+                            <span className="text-[12px] text-hanji-400">{copy.offering.targetOf} <span className="num">{fmt(o.raiseTarget, 0)}</span> KRWs</span>
+                        </div>
+                        <div className="mt-4"><Gauge committed={o.totalCommitted} target={o.raiseTarget} height={10} /></div>
+                        <div className="mt-2 text-[13px] text-hanji-400">
+                            {atClose ? copy.offering.totalPrefixAtClose : copy.offering.totalPrefix}<span className="num text-hanji-100">{fmt(o.totalCommitted, 0)}</span>{copy.offering.targetPart(fmt(o.raiseTarget, 0))}
+                            {participants !== undefined && <> · {atClose ? copy.home.participantsAtClose(participants) : copy.home.participants(participants)}</>}
+                        </div>
+                    </section>
                     <div className="order-4 lg:order-none text-[15px] leading-relaxed text-hanji-100 space-y-4 min-w-0">
                         <p className="m-0">{copy.offering.about(c ? c.name : null, fmt(o.qSale, 2))}</p>
                         <RedeemNote offering={o.address} redeemManager={o.redeemManager} factory={o.factory} />

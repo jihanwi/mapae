@@ -183,14 +183,17 @@ function ClosedTable({rows, participantsOf, now}: {rows: OfferingInfo[]; partici
                         <li key={o.address} className="py-3 px-1 min-w-0">
                             <div className={`${COLS} flex flex-col gap-2 min-w-0`}>
                                 <div className="flex items-center gap-3 min-w-0">
-                                    <Medallion char={initialOf(o)} size={40} />
-                                    <div className="min-w-0 flex-1">
-                                        <div className="flex items-baseline gap-2 min-w-0">
-                                            <span className="text-[15px] font-semibold truncate">{c ? c.name : "…"}</span>
-                                            {c && <span className="text-[12px] text-hanji-400 flex-none">{c.symbol}</span>}
+                                    {/* the name cell opens the detail page in every state; the action keeps its own target */}
+                                    <Link to={`/offering/${o.address}`} className="flex items-center gap-3 min-w-0 flex-1 no-underline text-hanji-100 hover:text-brass-400">
+                                        <Medallion char={initialOf(o)} size={40} />
+                                        <div className="min-w-0 flex-1">
+                                            <div className="flex items-baseline gap-2 min-w-0">
+                                                <span className="text-[15px] font-semibold truncate">{c ? c.name : "…"}</span>
+                                                {c && <span className="text-[12px] text-hanji-400 flex-none">{c.symbol}</span>}
+                                            </div>
+                                            {note && <NumText text={note} className="block text-[12px] text-hanji-400 truncate" />}
                                         </div>
-                                        {note && <NumText text={note} className="block text-[12px] text-hanji-400 truncate" />}
-                                    </div>
+                                    </Link>
                                     {/* below lg the action sits on the first line */}
                                     <Link to={act.to} className="lg:hidden flex-none inline-flex items-center min-h-[44px] text-[13px]">
                                         {act.text}

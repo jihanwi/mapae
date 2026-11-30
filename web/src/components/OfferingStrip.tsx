@@ -23,10 +23,9 @@ function StripCard({pick, now, imageUrl}: {pick: StripPick<OfferingInfo>; now: n
     const c = labelOf(o);
     const left = Number(o.deadline) - now;
     const pct = o.raiseTarget > 0n ? Number((o.totalCommitted * 1000n) / o.raiseTarget) / 10 : 0;
-    const href = kind === "committing" ? `/offering/${o.address}` : `/trade?o=${o.address}`;
     return (
         <Link
-            to={href}
+            to={`/offering/${o.address}`}
             className="block min-w-0 no-underline text-hanji-100 hover:text-hanji-100 bg-ink-800 border border-ink-700 rounded-card p-4 sm:p-5 hover:border-brass-600 transition-colors duration-300"
         >
             <div className="flex items-center gap-3 min-w-0">

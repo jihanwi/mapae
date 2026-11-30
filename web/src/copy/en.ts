@@ -453,6 +453,7 @@ export const en = {
         totalPrefixAtClose: "Committed at close ",
         targetPart: (target: string) => ` / target ${target} KRWs`,
         progressEyebrow: "Committed",
+        progressEyebrowFinal: "Final raise",
         ofTarget: (pct: string) => `${pct}% of target`,
         targetOf: "/ target",
         commitEyebrow: "Commit",
