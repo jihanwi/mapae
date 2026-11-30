@@ -287,7 +287,8 @@ contract OfferingUnitTest is OfferingTestBase {
         vm.warp(p.deadline);
         // The assert: settle completes (no reserve underflow revert) with every
         // share accounted for — Σ balances == S' even at the exact-100% edge.
-        o.settle(leafFor(fan1, totalSold, RAISE - totalRaised), totalSold, totalRaised, bytes32(0));
+        bytes32 seedHash = lockAndRevealSeed(o);
+        o.settle(leafFor(fan1, totalSold, RAISE - totalRaised), totalSold, totalRaised, seedHash);
 
         MembershipToken token = o.token();
         uint256 supply = totalSold * 10_000 / fBps;
@@ -326,7 +327,8 @@ contract OfferingUnitTest is OfferingTestBase {
         totalSold = bound(totalSold, 1, o.qSale());
         uint256 totalRaised = totalSold * PRICE / 1e18;
         vm.warp(p.deadline);
-        o.settle(leafFor(fan1, totalSold, RAISE - totalRaised), totalSold, totalRaised, bytes32(0));
+        bytes32 seedHash = lockAndRevealSeed(o);
+        o.settle(leafFor(fan1, totalSold, RAISE - totalRaised), totalSold, totalRaised, seedHash);
 
         // No underflow anywhere and every share accounted for: Σ balances == S'
         // (the LP share now sits in the pool; unlisted dust cases have pool 0).
@@ -375,25 +377,27 @@ contract OfferingUnitTest is OfferingTestBase {
     function test_Settle_SanityChecks() public {
         commitAs(offering, fan1, 100_000e18); // affords 10 tokens
         _warpPastDeadline();
+        bytes32 seedHash = lockAndRevealSeed(offering);
         // totalSold == 0
         vm.expectRevert(IOffering.SettleSanityFailed.selector);
-        offering.settle(bytes32(0), 0, 0, bytes32(0));
+        offering.settle(bytes32(0), 0, 0, seedHash);
         // totalSold > qSale
         uint256 overSold = offering.qSale() + 1;
         vm.expectRevert(IOffering.SettleSanityFailed.selector);
-        offering.settle(bytes32(0), overSold, 0, bytes32(0));
+        offering.settle(bytes32(0), overSold, 0, seedHash);
         // totalRaised > totalCommitted
         vm.expectRevert(IOffering.SettleSanityFailed.selector);
-        offering.settle(bytes32(0), 10e18, 100_000e18 + 1, bytes32(0));
+        offering.settle(bytes32(0), 10e18, 100_000e18 + 1, seedHash);
         // totalRaised > totalSold × P (raised must be coverable by sold tokens)
         vm.expectRevert(IOffering.SettleSanityFailed.selector);
-        offering.settle(bytes32(0), 1e18, 10_001e18, bytes32(0));
+        offering.settle(bytes32(0), 1e18, 10_001e18, seedHash);
     }
 
     function test_Settle_RevertDouble() public {
         commitAs(offering, fan1, 100_000e18);
         _warpPastDeadline();
-        offering.settle(leafFor(fan1, 10e18, 0), 10e18, 100_000e18, bytes32(0));
+        bytes32 seedHash = lockAndRevealSeed(offering);
+        offering.settle(leafFor(fan1, 10e18, 0), 10e18, 100_000e18, seedHash);
         vm.expectRevert(abi.encodeWithSelector(IOffering.InvalidPhase.selector, IPrimaryMarket.Phase.Settled));
         offering.settle(bytes32(0), 10e18, 100_000e18, bytes32(0));
     }
@@ -405,9 +409,10 @@ contract OfferingUnitTest is OfferingTestBase {
 
         uint256 totalSold = 30e18;
         uint256 totalRaised = 300_000e18;
+        bytes32 seedHash = lockAndRevealSeed(offering);
         vm.expectEmit(false, false, false, true);
         emit IOffering.UnsoldBurned(70e18); // qSale 100 − sold 30
-        offering.settle(leafFor(fan1, totalSold, 0), totalSold, totalRaised, bytes32(uint256(42)));
+        offering.settle(leafFor(fan1, totalSold, 0), totalSold, totalRaised, seedHash);
 
         MembershipToken token = offering.token();
         // S' = 30 / 0.6 = 50 tokens; creator 25% = 12.5, LP 9% = 4.5 (seeded into
@@ -455,7 +460,8 @@ contract OfferingUnitTest is OfferingTestBase {
         commitAs(offering, fan1, 300_000e18);
         _warpPastDeadline();
         totalSold = 30e18;
-        offering.settle(leafFor(fan1, alloc, refundAmt), totalSold, 300_000e18 - refundAmt, bytes32(0));
+        bytes32 seedHash = lockAndRevealSeed(offering);
+        offering.settle(leafFor(fan1, alloc, refundAmt), totalSold, 300_000e18 - refundAmt, seedHash);
     }
 
     function test_Claim_RevertBeforeSettle() public {
@@ -495,7 +501,8 @@ contract OfferingUnitTest is OfferingTestBase {
         _warpPastDeadline();
         uint256 totalSold = 30e18;
         // Malicious root allocates totalSold + 1 to fan1: cost + refund > committed.
-        offering.settle(leafFor(fan1, totalSold + 1, 0), totalSold, 300_000e18, bytes32(0));
+        bytes32 seedHash = lockAndRevealSeed(offering);
+        offering.settle(leafFor(fan1, totalSold + 1, 0), totalSold, 300_000e18, seedHash);
         vm.prank(fan1);
         vm.expectRevert(IOffering.LeafMismatch.selector);
         offering.claim(totalSold + 1, 0, new bytes32[](0));
@@ -506,7 +513,8 @@ contract OfferingUnitTest is OfferingTestBase {
         commitAs(offering, fan1, 300_000e18);
         _warpPastDeadline();
         // raised 290k -> only 10k legitimately refundable; root claims 10k + 1
-        offering.settle(leafFor(fan1, 29e18, 10_000e18 + 1), 29e18, 290_000e18, bytes32(0));
+        bytes32 seedHash = lockAndRevealSeed(offering);
+        offering.settle(leafFor(fan1, 29e18, 10_000e18 + 1), 29e18, 290_000e18, seedHash);
         vm.prank(fan1);
         vm.expectRevert(IOffering.LeafMismatch.selector);
         offering.claim(29e18, 10_000e18 + 1, new bytes32[](0));
@@ -530,7 +538,8 @@ contract OfferingUnitTest is OfferingTestBase {
         _warpPastDeadline();
         bytes32 l1 = leafFor(fan1, 30e18, 0);
         bytes32 l2 = leafFor(fan2, 20e18, 0);
-        offering.settle(_pairRoot(l1, l2), 49e18, 490_000e18, bytes32(0));
+        bytes32 seedHash = lockAndRevealSeed(offering);
+        offering.settle(_pairRoot(l1, l2), 49e18, 490_000e18, seedHash);
 
         vm.prank(fan1);
         offering.claim(30e18, 0, _one(l2));
@@ -548,7 +557,8 @@ contract OfferingUnitTest is OfferingTestBase {
         bytes32 l1 = leafFor(fan1, 29e18, 10_000e18);
         bytes32 l2 = leafFor(fan2, 20e18, 0);
         // refundable = 500k - 495k = 5k < 10k
-        offering.settle(_pairRoot(l1, l2), 50e18, 495_000e18, bytes32(0));
+        bytes32 seedHash = lockAndRevealSeed(offering);
+        offering.settle(_pairRoot(l1, l2), 50e18, 495_000e18, seedHash);
 
         vm.prank(fan2);
         offering.claim(20e18, 0, _one(l1));
@@ -569,7 +579,8 @@ contract OfferingUnitTest is OfferingTestBase {
         _warpPastDeadline();
         uint256 qSale = offering.qSale();
         uint256 totalCommitted = offering.totalCommitted();
-        offering.settle(leafFor(attacker, qSale, totalCommitted), qSale, 0, bytes32(0));
+        bytes32 seedHash = lockAndRevealSeed(offering);
+        offering.settle(leafFor(attacker, qSale, totalCommitted), qSale, 0, seedHash);
 
         vm.prank(attacker);
         vm.expectRevert(IOffering.NothingToClaim.selector);
@@ -615,7 +626,8 @@ contract OfferingUnitTest is OfferingTestBase {
         commitAs(offering, fan1, committed_);
         _warpPastDeadline();
         uint256 totalSold = allocation == 0 ? 1 : allocation;
-        offering.settle(leafFor(fan1, allocation, refundAmt), totalSold, cost, bytes32(0));
+        bytes32 seedHash = lockAndRevealSeed(offering);
+        offering.settle(leafFor(fan1, allocation, refundAmt), totalSold, cost, seedHash);
 
         vm.prank(fan1);
         offering.claim(allocation, refundAmt, new bytes32[](0));

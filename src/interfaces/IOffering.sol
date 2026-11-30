@@ -141,6 +141,16 @@ interface IOffering is IPrimaryMarket {
     ///         and the part sent to the ProceedsLock (0 and address(0) when there is no lock).
     event ProceedsDistributed(uint256 platformProceeds, uint256 upfront, uint256 locked, address proceedsLock);
 
+    /// @notice Audit C3: the allocation seed was locked to the hash of a future block.
+    /// @param seedBlock Block whose hash becomes the seed.
+    /// @param caller Whoever called lockSeed (anyone may).
+    event SeedLocked(uint256 seedBlock, address indexed caller);
+
+    /// @notice Audit C3: the locked seed was read from blockhash(seedBlock) and fixed.
+    /// @param seedBlock Block whose hash is the seed.
+    /// @param seed The seed the allocator must use (settle checks it).
+    event SeedRevealed(uint256 seedBlock, bytes32 seed);
+
     // ---------------------------------------------------------------------
     // Errors
     // ---------------------------------------------------------------------
@@ -200,6 +210,16 @@ interface IOffering is IPrimaryMarket {
     error NothingToRefund();
     /// @notice Decision 62: settle called by neither the owner nor the registry's settler.
     error NotSettleAuthority(address caller);
+    /// @notice Audit C3: the seed is already revealed, it can no longer be re-locked.
+    error SeedAlreadyRevealed();
+    /// @notice Audit C3: a seed lock is still readable (within 256 blocks of seedBlock); reveal it instead.
+    error SeedLockPending(uint256 seedBlock);
+    /// @notice Audit C3: no seed lock yet, or seedBlock has not been mined yet.
+    error SeedNotReady();
+    /// @notice Audit C3: blockhash(seedBlock) is no longer readable (256-block window); call lockSeed again.
+    error SeedExpired();
+    /// @notice Audit C3: settle seed differs from the on-chain locked seed.
+    error SeedMismatch();
 
     // ---------------------------------------------------------------------
     // Mutating functions
@@ -223,10 +243,21 @@ interface IOffering is IPrimaryMarket {
     /// @param allocationRoot Merkle root of (participant, allocation, refundAmount) leaves.
     /// @param totalSold Token amount actually sold (Σ allocation_i).
     /// @param totalRaised Payment tokens kept for the raise (Σ cost_i).
-    /// @param seed Randomness seed used by the allocator, recorded for public verification.
+    /// @param seed Randomness seed used by the allocator. Must equal the on-chain locked seed
+    ///        (revealSeed(), which settle calls itself), else SeedMismatch.
     /// @dev Decision 62: callable by the owner or by the settler that `settlerRegistry` names at
     ///      call time; anyone else reverts NotSettleAuthority.
     function settle(bytes32 allocationRoot, uint256 totalSold, uint256 totalRaised, bytes32 seed) external;
+
+    /// @notice Audit C3: after the deadline, lock the allocation seed to blockhash(block.number + SEED_DELAY).
+    /// @dev Anyone may call. Reverts SeedAlreadyRevealed once revealed, and SeedLockPending while the
+    ///      previous seedBlock is still within the 256-block blockhash window (re-lock only after expiry).
+    function lockSeed() external;
+
+    /// @notice Audit C3: fix lockedSeed = blockhash(seedBlock) once seedBlock is mined. Idempotent.
+    /// @dev Anyone may call. Reverts SeedNotReady before seedBlock is mined, SeedExpired after the
+    ///      256-block window (lockSeed again).
+    function revealSeed() external returns (bytes32);
 
     /// @notice Claim allocated tokens plus any refund, pull-style, with a Merkle proof.
     /// @dev Leaf = keccak256(bytes.concat(keccak256(abi.encode(account, allocation,

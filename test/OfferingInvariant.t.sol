@@ -16,6 +16,7 @@ import {PoolFactory} from "../src/PoolFactory.sol";
 import {FeeRouter} from "../src/FeeRouter.sol";
 import {IFeeRouter} from "../src/interfaces/IFeeRouter.sol";
 import {ProceedsLock} from "../src/ProceedsLock.sol";
+import {SeedLock} from "./utils/SeedLock.sol";
 
 uint256 constant PRICE = 10_000e18;
 uint256 constant RAISE = 1_000_000e18;
@@ -138,7 +139,12 @@ contract HandlerModeB is HandlerBase {
         leafRefund = bestCommit - cost;
 
         bytes32 leaf = keccak256(bytes.concat(keccak256(abi.encode(best, allocation, leafRefund))));
-        offering.settle(leaf, allocation, cost, bytes32(seedWord));
+        // Audit C3: fuzzed seedWord becomes blockhash(seedBlock) (never 0: that reads as expired).
+        bytes32 seedHash = offering.lockedSeed();
+        if (seedHash == 0) {
+            seedHash = SeedLock.lockAndReveal(offering, keccak256(abi.encode(seedWord)));
+        }
+        offering.settle(leaf, allocation, cost, seedHash);
 
         didSettle = true;
         supplyAtSettle = offering.token().totalSupply(); // post-unsold-burn supply

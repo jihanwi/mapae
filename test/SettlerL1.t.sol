@@ -37,8 +37,9 @@ contract SettlerL1Test is MapaeFactoryTestBase {
     }
 
     function _settle(Offering o, address caller) internal {
+        bytes32 seedHash = lockAndRevealSeed(o);
         vm.prank(caller);
-        o.settle(leafFor(fan1, 30e18, 0), 100e18, 1_000_000e18, bytes32(0));
+        o.settle(leafFor(fan1, 30e18, 0), 100e18, 1_000_000e18, seedHash);
     }
 
     function _nse(address who) internal pure returns (bytes memory) {

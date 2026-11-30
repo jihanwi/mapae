@@ -77,7 +77,8 @@ contract ProceedsLockL1Test is MapaeFactoryTestBase {
         vm.warp(o.deadline());
         uint256 sold = RAISE * 1e18 / PRICE;
         totalRaised = sold * PRICE / 1e18;
-        o.settle(bytes32(uint256(1)), sold, totalRaised, bytes32(0));
+        bytes32 seedHash = lockAndRevealSeed(o);
+        o.settle(bytes32(uint256(1)), sold, totalRaised, seedHash);
     }
 
     // ------------------------------------------------------------------
@@ -259,8 +260,9 @@ contract ProceedsLockL1Test is MapaeFactoryTestBase {
         commitAs(o, fanD, 100_000e18);
         vm.warp(o.deadline());
         uint256 sold = RAISE * 1e18 / PRICE;
+        bytes32 seedHash = lockAndRevealSeed(o);
         vm.recordLogs();
-        o.settle(bytes32(uint256(1)), sold, RAISE, bytes32(0));
+        o.settle(bytes32(uint256(1)), sold, RAISE, seedHash);
         Vm.Log[] memory logs = vm.getRecordedLogs();
         bytes32 sig = keccak256("ProceedsDistributed(uint256,uint256,uint256,address)");
         bool found;

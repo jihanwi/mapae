@@ -46,6 +46,8 @@ contract Offering is IOffering, Ownable, ReentrancyGuard {
     uint256 public constant CANCEL_FREEZE = 2 hours;
     /// @notice After deadline + this timeout without settle, anyone can trigger refunds (D3).
     uint256 public constant SETTLE_TIMEOUT = 7 days;
+    /// @notice Audit C3: blocks between lockSeed() and the block whose hash becomes the seed.
+    uint256 public constant SEED_DELAY = 2;
 
     // Tokenomics bands — premium tiers (L1/L2): f 50–70%, issuer 15–30%.
     uint16 public constant MIN_F_BPS = 5000;
@@ -151,6 +153,10 @@ contract Offering is IOffering, Ownable, ReentrancyGuard {
 
     bytes32 public allocationRoot;
     bytes32 public seed;
+    /// @notice Audit C3: block whose hash is the allocation seed (0 = not locked).
+    uint256 public seedBlock;
+    /// @notice Audit C3: blockhash(seedBlock) once revealed (0 = not revealed yet).
+    bytes32 public lockedSeed;
     uint256 public totalSold;
     uint256 public totalRaised;
 
@@ -315,10 +321,12 @@ contract Offering is IOffering, Ownable, ReentrancyGuard {
         nonReentrant
     {
         _checkSettleAuthority();
-        if (settled || refunding) revert InvalidPhase(phase());
-        if (block.timestamp < deadline) revert DeadlineNotReached();
+        _checkOpenAfterDeadline();
         // Mode A must go down the refund path when under target.
         if (refundMode == RefundMode.AllOrNothing && totalCommitted < raiseTarget) revert TargetNotReached();
+        // Audit C3: the seed must be the on-chain locked block hash, so the settler cannot pick it.
+        bytes32 s = revealSeed();
+        if (seed_ != s) revert SeedMismatch();
 
         // D2 sanity checks — a bad root still cannot move more value than these bounds.
         if (totalSold_ == 0 || totalSold_ > qSale) revert SettleSanityFailed();
@@ -338,6 +346,40 @@ contract Offering is IOffering, Ownable, ReentrancyGuard {
         _distributeProceeds(totalRaised_, krwSeed);
 
         emit Settled(allocationRoot_, totalSold_, totalRaised_, seed_);
+    }
+
+    // ---------------------------------------------------------------------
+    // Seed lock (audit C3)
+    // ---------------------------------------------------------------------
+
+    /// @inheritdoc IOffering
+    function lockSeed() external {
+        _checkOpenAfterDeadline();
+        if (lockedSeed != 0) revert SeedAlreadyRevealed();
+        uint256 b = seedBlock;
+        // Re-lock only once the previous seed block fell out of the 256-block blockhash window unrevealed.
+        if (b != 0 && block.number <= b + 256) revert SeedLockPending(b);
+        b = block.number + SEED_DELAY;
+        seedBlock = b;
+        emit SeedLocked(b, msg.sender);
+    }
+
+    /// @inheritdoc IOffering
+    function revealSeed() public returns (bytes32 s) {
+        s = lockedSeed;
+        if (s != 0) return s;
+        uint256 b = seedBlock;
+        if (b == 0 || block.number <= b) revert SeedNotReady();
+        s = blockhash(b);
+        if (s == 0) revert SeedExpired();
+        lockedSeed = s;
+        emit SeedRevealed(b, s);
+    }
+
+    /// @dev Shared by settle and lockSeed: neither settled nor refunding, and the deadline has passed.
+    function _checkOpenAfterDeadline() internal view {
+        if (settled || refunding) revert InvalidPhase(phase());
+        if (block.timestamp < deadline) revert DeadlineNotReached();
     }
 
     /// @dev D4 ②③: one-shot mint (sold + unsold + LP seed + remainder to this contract,

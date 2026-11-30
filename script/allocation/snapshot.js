@@ -1,7 +1,10 @@
 // Commit-snapshot builder — replays Committed/Cancelled events for an Offering
 // and cross-checks every final balance against the committed(address) view.
-// Also suggests the allocation seed: the hash of the first block at/after the
-// offering deadline (documented public rule → anyone can re-verify).
+// Also reports the allocation seed:
+//   - v3.5-L1+ (audit C3): the on-chain locked seed (lockedSeed(), seedBlock()). If it is not
+//     revealed yet, suggestedSeed is null and a warning says what to call next (seed.js).
+//   - v3.4-L1 and older (lockedSeed() reverts): the hash of the first block at/after the
+//     offering deadline (documented public rule → anyone can re-verify).
 //
 //   node snapshot.js --rpc <url> --offering <address> --from-block <block> --out snapshot.json
 //
@@ -16,6 +19,7 @@
 import {keccak256} from "ethereum-cryptography/keccak.js";
 import {writeFileSync} from "node:fs";
 import {splitRange} from "./ranges.js";
+import {seedStatus} from "./seed.js";
 
 const args = Object.fromEntries(
     process.argv.slice(2).reduce((acc, v, i, arr) => {
@@ -101,11 +105,32 @@ for (const [wallet, cumulative] of finalCommitted) {
     if (cumulative > 0n) participants.push({address: wallet, committed: cumulative.toString()});
 }
 
-// --- suggested seed: hash of the first block with timestamp >= deadline ---
+// --- seed ---
+// v3.5-L1+: lockedSeed() exists. Older offerings have no such function, so the call reverts.
+async function tryLockedSeed() {
+    try {
+        const r = await callView(offering, "lockedSeed()");
+        return r && r !== "0x" ? r : null;
+    } catch (e) {
+        if (/revert/i.test(String(e.message))) return null;
+        throw e;
+    }
+}
 let suggestedSeed = null;
 let seedBlock = null;
 const latest = await rpc("eth_getBlockByNumber", ["latest", false]);
-if (BigInt(latest.timestamp) >= deadline) {
+const lockedSeed = await tryLockedSeed();
+if (lockedSeed !== null) {
+    const st = seedStatus({
+        lockedSeed,
+        seedBlock: BigInt(await callView(offering, "seedBlock()")),
+        latest: BigInt(latest.number),
+    });
+    suggestedSeed = st.suggestedSeed;
+    seedBlock = st.seedBlock;
+    if (st.warning) console.warn(`seed: ${st.warning}`);
+} else if (BigInt(latest.timestamp) >= deadline) {
+    // pre-v3.5-L1 offering: hash of the first block with timestamp >= deadline
     let lo = 0n;
     let hi = BigInt(latest.number);
     while (lo < hi) {

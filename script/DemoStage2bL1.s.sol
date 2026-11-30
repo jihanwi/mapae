@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: MIT
 pragma solidity ^0.8.26;
 
+// pre-v3.5-L1 offerings only (settle needs lockSeed/revealSeed from v3.5-L1)
 // v5.2 on-chain demo — Stage 2b: L1 settle + list + claim + swap + sponsorship
 // (swapForBurn) + redeem + paid drop + buyback. Run once the L1 deadline (≈12h)
 // has passed. Idempotent on settle: if the offering was already settled (e.g. by

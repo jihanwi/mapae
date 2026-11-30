@@ -44,7 +44,8 @@ contract NoPlatformTokensTest is MapaeFactoryTestBase {
         vm.warp(o.deadline());
         totalSold = amount * 1e18 / cp.price;
         uint256 totalRaised = totalSold * cp.price / 1e18;
-        o.settle(leafFor(fan, totalSold, amount - totalRaised), totalSold, totalRaised, bytes32(uint256(7)));
+        bytes32 seedHash = lockAndRevealSeed(o);
+        o.settle(leafFor(fan, totalSold, amount - totalRaised), totalSold, totalRaised, seedHash);
     }
 
     function _tier(uint8 raw) internal pure returns (IFeeRouter.UtilityTier) {
@@ -143,8 +144,9 @@ contract NoPlatformTokensTest is MapaeFactoryTestBase {
         vm.warp(o.deadline());
         uint256 sold = WALLET_LIMIT * 1e18 / cp.price;
 
+        bytes32 seedHash = lockAndRevealSeed(o);
         vm.recordLogs();
-        o.settle(leafFor(fan, sold, 0), sold, WALLET_LIMIT, bytes32(uint256(7)));
+        o.settle(leafFor(fan, sold, 0), sold, WALLET_LIMIT, seedHash);
         Vm.Log[] memory logs = vm.getRecordedLogs();
 
         address vesting = factory.vestingOf(oa);
@@ -182,8 +184,9 @@ contract NoPlatformTokensTest is MapaeFactoryTestBase {
         vm.warp(p.deadline);
         uint256 sold = 70_001e15; // odd amount to exercise rounding
         uint256 raised = sold * PRICE / 1e18;
+        bytes32 seedHash = lockAndRevealSeed(o);
         vm.recordLogs();
-        o.settle(leafFor(fan, sold, RAISE - raised), sold, raised, bytes32(0));
+        o.settle(leafFor(fan, sold, RAISE - raised), sold, raised, seedHash);
         (, uint256 remainderBurned) = _burnTotals(vm.getRecordedLogs(), address(o));
         // remainder + LP surplus are pure bps rounding: a few wei at most
         assertLe(remainderBurned, 10, "rounding only");
@@ -203,8 +206,9 @@ contract NoPlatformTokensTest is MapaeFactoryTestBase {
         uint256 sold = amount * 1e18 / cp.price;
         uint256 raised = sold * cp.price / 1e18;
 
+        bytes32 seedHash = lockAndRevealSeed(o);
         vm.recordLogs();
-        o.settle(leafFor(fan, sold, amount - raised), sold, raised, bytes32(0));
+        o.settle(leafFor(fan, sold, amount - raised), sold, raised, seedHash);
         Vm.Log[] memory logs = vm.getRecordedLogs();
         (uint256 unsold, uint256 remainder) = _burnTotals(logs, oa);
         uint256 burnedByTransfer;

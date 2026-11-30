@@ -26,7 +26,8 @@ contract MapaeM4E2ETest is MapaeFactoryTestBase {
         vm.warp(block.timestamp + 24 hours);
 
         // single-leaf root: fanA gets 30 tokens (unit-style settle)
-        offering.settle(leafFor(fanA, 30e18, 0), 100e18, 1_000_000e18, bytes32(0));
+        bytes32 seedHash = lockAndRevealSeed(offering);
+        offering.settle(leafFor(fanA, 30e18, 0), 100e18, 1_000_000e18, seedHash);
 
         // ---- 상장 검증: spot == P, LP locked at dEaD ----
         MapaePool pool = offering.pool();

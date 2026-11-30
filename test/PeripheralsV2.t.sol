@@ -22,6 +22,7 @@ import {BuybackVault} from "../src/BuybackVault.sol";
 import {BuybackExecutor} from "../src/BuybackExecutor.sol";
 import {MockKRW} from "../src/mocks/MockKRW.sol";
 import {MockDojang} from "../src/mocks/MockDojang.sol";
+import {SeedLock} from "./utils/SeedLock.sol";
 
 /// @notice Paid drops (Step 5), the reroute hook (Step 6), and the BuybackVault
 ///         + BuybackExecutor happy paths (Step 7). L1 tier throughout.
@@ -124,7 +125,8 @@ contract PeripheralsV2Test is Test {
         vm.stopPrank();
         vm.warp(offering.deadline());
         bytes32 leaf = keccak256(bytes.concat(keccak256(abi.encode(fan, uint256(15e18), uint256(0)))));
-        offering.settle(leaf, 15e18, WALLET_LIMIT, bytes32(uint256(1)));
+        bytes32 seedHash = SeedLock.lockAndReveal(offering);
+        offering.settle(leaf, 15e18, WALLET_LIMIT, seedHash);
     }
 
     // ------------------------------------------------------------------

@@ -115,7 +115,10 @@ Dojang 조회가 revert하면 해당 호출도 revert한다(fail-closed, try/cat
 - 온체인에는 배정 머클루트만 커밋된다. **시드는 `Settled` 이벤트에 공개**되므로,
   누구든 커밋 스냅샷(온체인 이벤트 리플레이)과 시드로 전체 배정을 재계산해
   루트 일치 여부를 검증할 수 있다. 절차: `script/allocation/README.md`.
-- 랜덤니스: 테스트넷은 지연 블록해시. VRF 가용 시 교체 예정.
+- 랜덤니스: 지연 블록해시. v3.5-L1(audit C3)부터 시드를 온체인에서 고정한다. 마감 뒤 누구나
+  `lockSeed()`로 `seedBlock = 잠근 블록 + SEED_DELAY(2)`를 정하고, 그 블록이 지나면 누구나 `revealSeed()`로
+  `blockhash(seedBlock)`을 `lockedSeed`로 확정한다(`SeedLocked`, `SeedRevealed` 이벤트). `settle()`은 이 값과 다른
+  시드를 받으면 `SeedMismatch`로 되돌린다. v3.4-L1 까지의 공모는 시드를 검증 없이 저장했다. VRF 가용 시 교체 예정.
 
 ### 루트 커밋 권한과 온체인 방어선
 
@@ -135,7 +138,12 @@ Dojang 조회가 revert하면 해당 호출도 revert한다(fail-closed, try/cat
   - claim 회계 상한(이중 방어): 누적 클레임 토큰 ≤ `totalSold`,
     누적 환불 ≤ `totalCommitted − totalRaised`
 - 남는 위험: 응모자 사이의 배정 비율(누가 토큰을 받고 누가 환불받는지)은 여전히 루트를 믿는다.
-  이 부분은 시드 공개와 공개 재계산으로 탐지한다.
+  이 부분은 시드 공개와 공개 재계산으로 탐지한다. v3.5-L1 부터 운영자는 시드를 고를 수 없다
+  (잠그는 시점에 `seedBlock`의 해시는 아무도 모른다). 시드에 대해 남는 것은 두 가지다:
+  - (a) 공개 없이 256블록(EVM `blockhash` 창)을 넘기면 `lockSeed()`로 다시 잠글 수 있다. 즉 해시를 본 뒤
+    공개하지 않고 버티면 한 번 더 뽑을 여지가 있다. 다만 `revealSeed()`는 누구나 부를 수 있어 응모자 누구든
+    막을 수 있고, 다시 잠근 사실은 `SeedLocked` 이벤트가 2번 이상 남아 드러난다.
+  - (b) 블록 해시는 시퀀서가 만든다. 시퀀서가 블록 내용을 골라 해시를 조정하는 것은 이 방식으로 막지 못한다.
 
 ### 자금 잠김 방지 (D3)
 

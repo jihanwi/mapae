@@ -27,7 +27,8 @@ contract L0PoolFeeCapTest is MapaeFactoryTestBase {
         commitAs(o, fan1, cp.raiseTarget);
         vm.warp(o.deadline());
         uint256 sold = cp.raiseTarget * 1e18 / cp.price;
-        o.settle(leafFor(fan1, sold, 0), sold, cp.raiseTarget, bytes32(uint256(1)));
+        bytes32 seedHash = lockAndRevealSeed(o);
+        o.settle(leafFor(fan1, sold, 0), sold, cp.raiseTarget, seedHash);
 
         MapaePool pool = o.pool();
         assertTrue(address(pool) != address(0));
