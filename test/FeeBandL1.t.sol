@@ -72,8 +72,9 @@ contract FeeBandL1Test is MapaeFactoryTestBase {
         vm.warp(o.deadline());
         uint256 sold = RAISE * 1e18 / PRICE;
         raised = sold * PRICE / 1e18;
+        bytes32 seedHash = lockAndRevealSeed(o);
         vm.recordLogs();
-        o.settle(bytes32(uint256(1)), sold, raised, bytes32(0));
+        o.settle(bytes32(uint256(1)), sold, raised, seedHash);
         Vm.Log[] memory logs = vm.getRecordedLogs();
         bytes32 listed = keccak256("Listed(address,uint256,uint256,uint256)");
         bytes32 dist = keccak256("ProceedsDistributed(uint256,uint256,uint256,address)");

@@ -21,6 +21,7 @@ import {Sponsorship} from "../src/Sponsorship.sol";
 import {BuybackVault} from "../src/BuybackVault.sol";
 import {MockKRW} from "../src/mocks/MockKRW.sol";
 import {MockDojang} from "../src/mocks/MockDojang.sol";
+import {SeedLock} from "./utils/SeedLock.sol";
 
 /// @notice Full-stack harness for the v5.2 safety invariants (Step 9, items
 ///         1–5, 8–12). Spins up the real FeeRouter + MapaeFactory + BuybackVault
@@ -129,7 +130,8 @@ contract InvariantsV2Test is Test {
         vm.warp(o.deadline());
         uint256 totalSold = 15e18; // 150k / 10k
         uint256 totalRaised = WALLET_LIMIT;
-        o.settle(_leaf(fan, totalSold, 0), totalSold, totalRaised, bytes32(uint256(1)));
+        bytes32 seedHash = SeedLock.lockAndReveal(o);
+        o.settle(_leaf(fan, totalSold, 0), totalSold, totalRaised, seedHash);
     }
 
     function _leaf(address a, uint256 alloc, uint256 refund) internal pure returns (bytes32) {
@@ -395,7 +397,8 @@ contract InvariantsV2Test is Test {
         o.commit(WALLET_LIMIT);
         vm.stopPrank();
         vm.warp(o.deadline());
-        o.settle(_leaf(fan, 15e18, 0), 15e18, WALLET_LIMIT, bytes32(uint256(1)));
+        // seed inlined (no extra local: this function is at the stack limit)
+        o.settle(_leaf(fan, 15e18, 0), 15e18, WALLET_LIMIT, SeedLock.lockAndReveal(o));
 
         // Platform proceeds used the 2.5% snapshot, not the new 5%.
         assertEq(krw.balanceOf(platform), WALLET_LIMIT * 250 / 10_000);
@@ -428,7 +431,8 @@ contract InvariantsV2Test is Test {
         o.commit(WALLET_LIMIT);
         vm.stopPrank();
         vm.warp(o.deadline());
-        o.settle(_leaf(fan, 15e18, 0), 15e18, WALLET_LIMIT, bytes32(uint256(1)));
+        // seed inlined (no extra local: this function is at the stack limit)
+        o.settle(_leaf(fan, 15e18, 0), 15e18, WALLET_LIMIT, SeedLock.lockAndReveal(o));
         uint256 seed = krw.balanceOf(address(o.pool()));
         uint256 platformGot = krw.balanceOf(platform) - platBefore;
         uint256 upfront = krw.balanceOf(creator) - creBefore;

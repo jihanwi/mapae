@@ -31,11 +31,13 @@ contract MapaeFactoryE2ETest is MapaeFactoryTestBase {
 
         // ---- settle by the platform ops wallet (this test) ----
         vm.warp(block.timestamp + 24 hours);
+        // fixture allocation was built from $.seed: plant it as blockhash(seedBlock)
+        bytes32 seedHash = lockAndRevealSeed(offering, vm.parseJsonBytes32(json, "$.seed"));
         offering.settle(
             vm.parseJsonBytes32(json, "$.root"),
             vm.parseJsonUint(json, "$.totalSold"),
             vm.parseJsonUint(json, "$.totalRaised"),
-            vm.parseJsonBytes32(json, "$.seed")
+            seedHash
         );
 
         // ---- everyone claims ----

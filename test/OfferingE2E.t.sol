@@ -65,7 +65,9 @@ contract OfferingE2ETest is OfferingTestBase {
 
         (,, uint256 deadline,,,) = offering.params();
         vm.warp(deadline);
-        offering.settle(f.root, f.totalSold, f.totalRaised, f.seed);
+        // fixture allocation was built from f.seed: plant it as blockhash(seedBlock)
+        bytes32 seedHash = lockAndRevealSeed(offering, f.seed);
+        offering.settle(f.root, f.totalSold, f.totalRaised, seedHash);
 
         assertEq(f.totalSold, offering.qSale()); // fully sold
         assertEq(offering.seed(), f.seed); // seed recorded for public re-computation
@@ -118,9 +120,10 @@ contract OfferingE2ETest is OfferingTestBase {
         vm.warp(deadline);
 
         uint256 unsold = offering.qSale() - f.totalSold; // 40 tokens
+        bytes32 seedHash = lockAndRevealSeed(offering, f.seed);
         vm.expectEmit(false, false, false, true);
         emit IOffering.UnsoldBurned(unsold);
-        offering.settle(f.root, f.totalSold, f.totalRaised, f.seed);
+        offering.settle(f.root, f.totalSold, f.totalRaised, seedHash);
 
         // S' = 60/0.6 = 100 tokens; unsold burned so it never circulates. v3 decision 21: the
         // 6% remainder (old platform 5 + reserve 1) is burned too → 94 tokens circulate.

@@ -8,6 +8,7 @@ import assert from "node:assert/strict";
 import {computeAllocations, verifyResult} from "./allocate.js";
 import {CHUNK, splitRange} from "./ranges.js";
 import {spawnSync} from "node:child_process";
+import {seedStatus} from "./seed.js";
 
 const WAD = 10n ** 18n;
 const PRICE = 10_000n * WAD;
@@ -129,6 +130,30 @@ check("snapshot.js: --from-block is required (usage, exit 1, no RPC call)", () =
         assert.match(r.stderr, /usage: node snapshot\.js .*--from-block <block>/);
         assert.doesNotMatch(r.stderr, /fetch failed|ECONNREFUSED/);
     }
+});
+
+check("seed.js: revealed lockedSeed is the suggested seed", () => {
+    const seed = "0x" + "ab".repeat(32);
+    const st = seedStatus({lockedSeed: seed, seedBlock: 100n, latest: 5_000n});
+    assert.equal(st.suggestedSeed, seed);
+    assert.equal(st.seedBlock, 100);
+    assert.equal(st.warning, null);
+});
+
+check("seed.js: unrevealed states warn and suggest no seed", () => {
+    const zero = "0x" + "0".repeat(64);
+    const at = (seedBlock, latest) => seedStatus({lockedSeed: zero, seedBlock, latest});
+    assert.equal(at(0n, 50n).state, "unlocked");
+    assert.match(at(0n, 50n).warning, /lockSeed/);
+    assert.equal(at(100n, 99n).state, "pending");
+    assert.match(at(100n, 98n).warning, /wait 2 block/);
+    assert.equal(at(100n, 100n).state, "reveal");
+    assert.match(at(100n, 100n).warning, /revealSeed\(\) now.*256 block/);
+    assert.equal(at(100n, 355n).state, "reveal");
+    assert.match(at(100n, 355n).warning, /about 1 block/);
+    assert.equal(at(100n, 356n).state, "expired");
+    assert.match(at(100n, 356n).warning, /lockSeed\(\) again/);
+    for (const st of [at(0n, 1n), at(100n, 99n), at(100n, 200n), at(100n, 1_000n)]) assert.equal(st.suggestedSeed, null);
 });
 
 process.exit(failures === 0 ? 0 : 1);

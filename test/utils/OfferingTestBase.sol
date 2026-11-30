@@ -12,6 +12,7 @@ import {MembershipToken} from "../../src/MembershipToken.sol";
 import {MockKRW} from "../../src/mocks/MockKRW.sol";
 import {MockDojang} from "../../src/mocks/MockDojang.sol";
 import {PoolFactory} from "../../src/PoolFactory.sol";
+import {SeedLock} from "./SeedLock.sol";
 
 /// @notice Shared scaffolding: mocks, default params, and participant helpers.
 abstract contract OfferingTestBase is Test {
@@ -87,6 +88,17 @@ abstract contract OfferingTestBase is Test {
         krw.approve(address(offering), amount);
         offering.commit(amount);
         vm.stopPrank();
+    }
+
+    /// @dev Audit C3: lockSeed, roll past seedBlock, plant blockhash(seedBlock), revealSeed.
+    ///      Call after the deadline warp; pass the result as settle's seed.
+    function lockAndRevealSeed(Offering o) internal returns (bytes32 s) {
+        s = SeedLock.lockAndReveal(o);
+    }
+
+    /// @dev Same, with blockhash(seedBlock) set to `blockHash` (fixtures built from a known seed).
+    function lockAndRevealSeed(Offering o, bytes32 blockHash) internal returns (bytes32 s) {
+        s = SeedLock.lockAndReveal(o, blockHash);
     }
 
     /// @dev Single-leaf Merkle "tree": root == leaf, proof == [] (valid under OZ MerkleProof).

@@ -233,7 +233,8 @@ contract MapaeFactoryTest is MapaeFactoryTestBase {
         commitAs(first, fan3, WALLET_LIMIT);
         commitAs(first, fan4, 100_000e18); // total 1M = R
         vm.warp(block.timestamp + 24 hours);
-        first.settle(leafFor(fan1, 30e18, 0), 100e18, 1_000_000e18, bytes32(0));
+        bytes32 seedHash = lockAndRevealSeed(first);
+        first.settle(leafFor(fan1, 30e18, 0), 100e18, 1_000_000e18, seedHash);
 
         // decision 63 (v3.4-L1): only Open/Frozen membership offerings count, so a settled one
         // no longer blocks the next L1 offering (before v3.4-L1 this reverted ActiveOfferingExists).

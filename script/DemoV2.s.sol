@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: MIT
 pragma solidity ^0.8.26;
 
+// pre-v3.5-L1 offerings only (settle needs lockSeed/revealSeed from v3.5-L1)
 // v5.2 demo — the four milestone scenarios, end to end:
 //   ① L1 offering full cycle  (commit → settle → claim → list → swap → sponsor)
 //   ② L0 mini offering (T=1h)  same-day full cycle (commit → settle → claim → list)
