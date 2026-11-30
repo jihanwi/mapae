@@ -20,9 +20,12 @@ GIWA has Dojang, an onchain attestation that a verified person is behind a walle
 
 | Rule | Enforced by |
 |---|---|
-| For the first 10 minutes only real-name wallets can buy; after that anyone can. | `CurveSale._buyerVerified` (reverts `NotVerified` before `priorityUntil`), window from `CurveFactory.priorityWindow` (600 s) |
+| By default, for the first 10 minutes only real-name wallets can buy; after that anyone can. | `CurveSale._buyerVerified` (reverts `NotVerified` before `priorityUntil`), window from `CurveFactory.priorityWindow` (600 s) |
 | No Dev pre-allocation: the whole supply is minted to the curve contract itself. | `CurveSale` constructor (`mintAllocations` to `address(this)`) |
-| A Dev first buy inside the launch transaction is capped at 5% of total supply; a larger one reverts the whole launch. | `CurveFactory._checkDevFirstBuy` (`DevFirstBuyTooLarge`), `CurvePresets.DEV_FIRST_BUY_MAX_TOKENS` |
+| During the first 10 minutes every wallet, the Dev included, can hold at most 2% of total supply. A Dev first buy inside the launch transaction is held to the same cap; a larger one reverts the whole launch. | `CurveSale.priorityMaxHolding` (`PriorityHoldingExceeded`), `CurveFactory.priorityMaxHoldingBps` (200); `CurveFactory._checkDevFirstBuy` (`DevFirstBuyTooLarge`) |
+| Scheduled start: the issuer can set the trading start from 10 minutes to 7 days ahead. Before it, buys and sells revert. A scheduled launch cannot include a Dev first buy; the 10-minute window and the 2% cap count from the start time. | `CurveFactory.LaunchOptions.startTime`, `MIN_START_DELAY`, `MAX_START_DELAY` (`StartTimeOutOfBand`, `DevBuyNotAllowedWhenScheduled`); `CurveSale` (`NotStarted`) |
+| Verified-only option: a curve opened with it can be bought only by real-name wallets until graduation. Selling, and the pool after graduation, stay open to everyone. | `CurveFactory.LaunchOptions.verifiedOnly`, `CurveSale.verifiedOnly` |
+| One wallet can launch at most 3 curves in any 7 days. | `CurveFactory.MAX_CURVES_PER_WINDOW`, `CURVE_WINDOW` (`CurveRateLimited`) |
 | Every token has the same supply, the same curve and the same graduation point. | `CurvePresets` constants (`TOTAL_SUPPLY`, `CURVE_SUPPLY`, `DEX_SUPPLY`, virtual reserves) |
 | No minting after launch. | `MembershipToken.mintAllocations` (callable once; sets `minter` to `address(0)`) |
 | On graduation the pool's liquidity is locked for good. | `CurveSale._graduate` (LP shares minted to the pool's `DEAD` address) |
@@ -36,6 +39,8 @@ GIWA has Dojang, an onchain attestation that a verified person is behind a walle
 | Only part of the proceeds is paid at settlement; the rest is released over time by a lock contract per offering, which the platform cannot move. | `Offering._distributeProceeds`; `ProceedsLock` (no admin or revoke path, `transferOwnership` and `renounceOwnership` revert) |
 | The issuer's disclosure is saved with a wallet signature and can be edited only until the first commitment; after that only dated addenda are added. | Off-chain: `web/api/_lib/disclosureHandler.ts` (signature check, `locked` after the first commitment, addenda) |
 | Target missed: either a full refund or only the sold amount is issued. A refund takes two steps: `enableRefunds`, then `refund`. | `IOffering.RefundMode` (`AllOrNothing`, `Partial`); `Offering.settle` (`TargetNotReached` in `AllOrNothing`), `Offering.enableRefunds`, `Offering.refund` |
+| An offering nobody committed to can be closed by anyone after its deadline, in either refund mode (v3.4-L1). | `Offering.enableRefunds` |
+| One wallet can run one live offering per factory; only offerings that are neither settled nor refunding count. | `MapaeFactory._enforceLiveCap` |
 
 ## What the token page shows
 
@@ -71,22 +76,24 @@ L0, from [`deployments/giwa-sepolia-v3_2.json`](deployments/giwa-sepolia-v3_2.js
 | MockKRW | [`0x74eC9141afAd51F346BA5B841Ba93D573e8786fD`](https://sepolia-explorer.giwa.io/address/0x74eC9141afAd51F346BA5B841Ba93D573e8786fD) | testnet KRW stand-in (shared with L1) |
 | MembershipTokenDeployer | [`0x9F011858B85b93a73330B56319Dc76a6f3255279`](https://sepolia-explorer.giwa.io/address/0x9F011858B85b93a73330B56319Dc76a6f3255279) | linked library (shared with L1) |
 
-L1, from [`deployments/giwa-sepolia-v3_3_l1.json`](deployments/giwa-sepolia-v3_3_l1.json):
+L1, from [`deployments/giwa-sepolia-v3_4_l1.json`](deployments/giwa-sepolia-v3_4_l1.json):
 
 | Contract | Address | Role |
 |---|---|---|
-| MapaeFactory | [`0x3b1D679d6CFA5f2e92832aFfBf516319204D767f`](https://sepolia-explorer.giwa.io/address/0x3b1D679d6CFA5f2e92832aFfBf516319204D767f) | fixed-price offerings |
+| MapaeFactory (v3.4-L1) | [`0x3D3aD542A0953797B5537f19d6aEc84C8b6FC227`](https://sepolia-explorer.giwa.io/address/0x3D3aD542A0953797B5537f19d6aEc84C8b6FC227) | fixed-price offerings |
 | FeeRouter | [`0xC8EF125aa945aF92144ECadc39CeE1a0b7415a70`](https://sepolia-explorer.giwa.io/address/0xC8EF125aa945aF92144ECadc39CeE1a0b7415a70) | L1 offering and pool fees |
-| OfferingDeployer | [`0x08c51863170835Cb86a9e214f5B0b13F0380086b`](https://sepolia-explorer.giwa.io/address/0x08c51863170835Cb86a9e214f5B0b13F0380086b) | created by the factory |
-| StackDeployer | [`0x5EE46f45af61270b5738e78ccad51b89dAC9F792`](https://sepolia-explorer.giwa.io/address/0x5EE46f45af61270b5738e78ccad51b89dAC9F792) | created by the factory |
+| OfferingDeployer | [`0xB60e73b26D6e284A4d63528e12481087524B2feF`](https://sepolia-explorer.giwa.io/address/0xB60e73b26D6e284A4d63528e12481087524B2feF) | created by the factory |
+| StackDeployer | [`0x12c2eA46E3A7ba6FbEde97f706B184B9F78b6941`](https://sepolia-explorer.giwa.io/address/0x12c2eA46E3A7ba6FbEde97f706B184B9F78b6941) | created by the factory |
 | ProceedsLockDeployer | [`0x755568f5BB314DD67c0ffB91Db491d1f63AA97C9`](https://sepolia-explorer.giwa.io/address/0x755568f5BB314DD67c0ffB91Db491d1f63AA97C9) | per-offering proceeds locks |
 | BuybackVault | [`0x3Ed11f7Bcc36B3603d51736652884800daa2f54c`](https://sepolia-explorer.giwa.io/address/0x3Ed11f7Bcc36B3603d51736652884800daa2f54c) | |
+
+settler: [`0x45D52d167d22970f69dCd127dFc38D875A29EFb0`](https://sepolia-explorer.giwa.io/address/0x45D52d167d22970f69dCd127dFc38D875A29EFb0) (settles offerings; cannot do anything else)
 
 Earlier versions and their addresses: [`docs/DEPLOYMENTS.md`](docs/DEPLOYMENTS.md).
 
 ## Trust model and known limits
 
-- Settlement of an offering is run only by the platform operator wallet (`Offering.settle` is `onlyOwner`). The allocation can be recomputed by anyone from the published seed ([`docs/TRUST.md`](docs/TRUST.md)).
+- Settlement of an offering is run by the platform operator wallet (owner) or the factory's settler; anyone else reverts with `NotSettleAuthority` (`Offering._checkSettleAuthority`). The settler can call `settle` and nothing else. The allocation can be recomputed by anyone from the published seed ([`docs/TRUST.md`](docs/TRUST.md)).
 - On testnet, the demo verification (`MockDojang`) also counts as real-name (`DojangAnyOf`: the official Dojang or MockDojang).
 - Images, descriptions, disclosures, nicknames and comments are stored off chain.
 - No external audit.
@@ -114,7 +121,7 @@ npx vitest run
 npm run build
 ```
 
-Deploy procedures: [`docs/DEPLOY_V3_1.md`](docs/DEPLOY_V3_1.md), [`docs/DEPLOY_V3_2.md`](docs/DEPLOY_V3_2.md), [`docs/DEPLOY_V3_2_L1.md`](docs/DEPLOY_V3_2_L1.md), [`docs/DEPLOY_V3_3_L1.md`](docs/DEPLOY_V3_3_L1.md).
+Deploy procedures: [`docs/DEPLOY_V3_1.md`](docs/DEPLOY_V3_1.md), [`docs/DEPLOY_V3_2.md`](docs/DEPLOY_V3_2.md), [`docs/DEPLOY_V3_2_L1.md`](docs/DEPLOY_V3_2_L1.md), [`docs/DEPLOY_V3_3_L1.md`](docs/DEPLOY_V3_3_L1.md), [`docs/DEPLOY_V3_4_L1.md`](docs/DEPLOY_V3_4_L1.md), [`docs/DEPLOY_V3_5.md`](docs/DEPLOY_V3_5.md), [`docs/DEPLOY_V3_6.md`](docs/DEPLOY_V3_6.md).
 
 **Never store a private key in `.env`.** Use an encrypted keystore:
 
