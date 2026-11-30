@@ -475,6 +475,7 @@ export const ko = {
         targetPart: (target: string) => ` / 목표 ${target} KRWs`,
         // W-T63: detail layout
         progressEyebrow: "모금 현황",
+        progressEyebrowFinal: "최종 모금",
         ofTarget: (pct: string) => `목표의 ${pct}%`,
         targetOf: "/ 목표",
         commitEyebrow: "응모",
