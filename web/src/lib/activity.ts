@@ -374,3 +374,22 @@ export function sortCurves<T extends SortCurve>(tab: Tab, curves: readonly T[], 
                 });
     }
 }
+
+/** True for the RPC's "the range you asked for starts after my head" answer to eth_getLogs (W-T82).
+ *  sepolia-rpc.giwa.io returns {code: -32602, message: "block range extends beyond current head
+ *  block"}; it happens when eth_getBlockByNumber("latest") and eth_getLogs are served by backends
+ *  one block apart. Matched on the message, anywhere in the error chain (viem wraps the RPC error
+ *  and keeps its text in `details` / `cause`). -32602 alone is not enough: it is the generic
+ *  "invalid params" code. */
+export function isHeadBehindError(e: unknown): boolean {
+    const re = /block range extends beyond current head/i;
+    for (let x: unknown = e, depth = 0; x && depth < 6; depth++) {
+        if (typeof x === "string") return re.test(x);
+        if (typeof x !== "object") return false;
+        const o = x as {message?: unknown; details?: unknown; cause?: unknown};
+        if (typeof o.message === "string" && re.test(o.message)) return true;
+        if (typeof o.details === "string" && re.test(o.details)) return true;
+        x = o.cause;
+    }
+    return false;
+}

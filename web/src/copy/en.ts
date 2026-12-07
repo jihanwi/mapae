@@ -447,6 +447,7 @@ export const en = {
         backToList: "Back to offerings",
         connectForAllocation: "Connect a wallet to see your allocation.",
         unit: " tokens",
+        unitOne: " token",
         about: (who: string | null, qty: string) =>
             `An offering of ${who ? `the ${who}` : "this"} token. ${qty} tokens for sale are minted only once, and the total supply is fixed at settlement. There is no further minting.`,
         aboutRedeem: "This offering has redeem items. Burn tokens to use an item in the redeem catalog. Tokens used to redeem are burned, so the total supply goes down.",
@@ -495,6 +496,9 @@ export const en = {
         myStatus: "My commitment",
         cancelLocked: "Cancel locked · 2 hours before close",
         cancelAll: "Cancel all",
+        cancelConfirm: (n: string) => `Cancel your ${n} KRWs commitment? It is refunded to your wallet.`,
+        cancelConfirmCta: "Yes, cancel",
+        cancelKeep: "Keep it",
         ifMissed: "If the target is missed",
         myAllocResult: "My allocation",
         allocUnit: " tokens",

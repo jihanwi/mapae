@@ -468,6 +468,7 @@ export const ko = {
         connectForAllocation: "지갑을 연결하면 배정 결과를 확인할 수 있어요", // 9-d
         // 결정 55: 발행자 중립 설명 (팬 멤버십 전제 없음)
         unit: "개",
+        unitOne: "개",
         about: (who: string | null, qty: string) =>
             `${who ? `${who}의` : "이"} 토큰 공모예요. 공모 수량 ${qty}개를 단 한 번만 발행하고, 총공급은 정산 시점에 확정돼요. 이후 추가 발행은 불가능해요.`,
         aboutRedeem: "이 공모에는 리딤 항목이 있어요. 토큰을 소각해 리딤 카탈로그의 항목을 사용할 수 있고, 리딤에 사용된 토큰은 소각되어 총공급이 줄어요.",
@@ -520,6 +521,9 @@ export const ko = {
         myStatus: "내 응모 현황",
         cancelLocked: "취소 잠김 — 마감 2시간 전",
         cancelAll: "전액 취소하기",
+        cancelConfirm: (n: string) => `응모한 ${n} KRWs를 취소할까요? 지갑으로 돌려받아요`,
+        cancelConfirmCta: "취소하기",
+        cancelKeep: "유지",
         ifMissed: "미달 시",
         myAllocResult: "내 배정 결과",
         allocUnit: " 개",

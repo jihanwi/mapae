@@ -17,6 +17,7 @@ import {
     SortCurve,
     sortCurves,
     Trade,
+    isHeadBehindError,
 } from "./activity";
 import {CURVE_SUPPLY, VIRTUAL_TOKEN_RESERVE} from "./curveMath";
 
@@ -250,4 +251,23 @@ describe("popular ranking", () => {
 
 it("curveMath constants used by the market cap are 18-decimals", () => {
     expect(CURVE_SUPPLY > 0n && VIRTUAL_TOKEN_RESERVE > 0n).toBe(true);
+});
+
+
+describe("isHeadBehindError (W-T82)", () => {
+    const MSG = "block range extends beyond current head block";
+    it("matches the RPC error as returned", () => {
+        expect(isHeadBehindError({code: -32602, message: MSG})).toBe(true);
+    });
+    it("matches when a client wraps it (details or cause)", () => {
+        expect(isHeadBehindError({message: "Invalid parameters were provided to the RPC method.", details: MSG})).toBe(true);
+        expect(isHeadBehindError(new Error("request failed", {cause: {code: -32602, message: MSG}}))).toBe(true);
+    });
+    it("does not match other errors, including other -32602 ones", () => {
+        expect(isHeadBehindError({code: -32602, message: "invalid argument 0: hex string without 0x prefix"})).toBe(false);
+        expect(isHeadBehindError(new Error("HTTP request failed."))).toBe(false);
+        expect(isHeadBehindError({code: -32005, message: "query returned more than 10000 results"})).toBe(false);
+        expect(isHeadBehindError(null)).toBe(false);
+        expect(isHeadBehindError(undefined)).toBe(false);
+    });
 });

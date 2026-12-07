@@ -1,5 +1,5 @@
 import {useEffect, useMemo, useState} from "react";
-import {afterDeadline, allowsZeroCommitClose, isRefundState, refundReason} from "../lib/offeringPhase";
+import {afterDeadline, allowsZeroCommitClose, isRefundState} from "../lib/offeringPhase";
 import {guideSteps, offeringGuide, type Guide, type GuideStage} from "../lib/offeringGuide";
 import {allocationUrl} from "../lib/allocationUrl";
 import {Link, useParams} from "react-router-dom";
@@ -24,7 +24,7 @@ import {needsApproval, useApprovalStep} from "../hooks/approval";
 import {Badge, Eyebrow, Gauge, Icon, Medallion, NetError, PrimaryBtn, SecondaryBtn, Skeleton, TextSkeleton} from "../components/ui";
 import {ALLOC_README} from "../lib/allocationUrl";
 import {NumText} from "../components/NumText";
-import {quickCommits} from "../lib/offeringList";
+import {pctText, quickCommits} from "../lib/offeringList";
 import {RunFn, TxButton} from "../components/tx";
 import {countdown, fmt, sanitizeAmountInput} from "../lib/format";
 import {explorerAddr, giwaSepolia} from "../config/chain";
@@ -51,6 +51,10 @@ function useAllocation(offering: string | undefined, account: string | undefined
     });
 }
 
+/** " token" for exactly one whole token, " tokens" otherwise (W-T82); `tokens` is the 18-decimal
+ *  amount before formatting. */
+const unitFor = (copy: ReturnType<typeof useCopy>, tokens: bigint) => (tokens === 10n ** 18n ? copy.offering.unitOne : copy.offering.unit);
+
 /** W-T39: the detail page's local state (commit amount, refund panel "started" / "refunded" /
  *  error, disclosure editor mode, draft, addendum text and message, form touch state, the approval
  *  bookkeeping) belongs to one offering and one wallet: a new key drops all of it. */
@@ -71,7 +75,7 @@ function OfferingView() {
     const {offerings, isLoading, isError, refetch} = useOfferings();
     const o = offerings.find((x) => x.address.toLowerCase() === addr?.toLowerCase());
     const {address: account, chainId} = useAccount();
-    const {krwBalance, verified, ethBalance} = useOnboarding();
+    const {krwBalance, verified, ethBalance, ready: walletReady} = useOnboarding();
     // W-T77: the commit panel connects, switches the chain and verifies in place
     const wc = useWalletConnect();
     const {switchToGiwa} = useSwitchToGiwa();
@@ -158,7 +162,6 @@ function OfferingView() {
     // W-T77: the button's kind, chosen before the guard's reasons
     const gate = commitGate({account, wrongChain: !!account && chainId !== giwaSepolia.id, verified});
     const noGas = ethBalance === 0n;
-    const whyRefund = refundReason(o);
     // W-T75: the step and the "what to do now" line, from the values read above
     const guide: Guide = offeringGuide({
         settled: o.settled,
@@ -203,7 +206,10 @@ function OfferingView() {
         }
     };
 
-    const quick = quickCommits(minC, wl, myCommitted);
+    // krwBalance reads 0 while not connected or still loading: only a balance that was really
+    // read caps "Up to limit" (W-T82)
+    const estTokens = o.price > 0n ? (amountWei * 10n ** 18n) / o.price : 0n;
+    const quick = quickCommits(minC, wl, myCommitted, account && walletReady ? krwBalance : undefined);
     const statusBadge = o.settled ? <Badge kind="neutral">{copy.badge.settled}</Badge>
         : o.refunding ? <Badge kind="neutral">{copy.badge.refunding}</Badge>
         : ended ? <Badge kind="neutral">{copy.badge.ended}</Badge>
@@ -237,8 +243,6 @@ function OfferingView() {
                             </span>
                             {statusBadge}
                         </div>
-                        {/* W-T77: why the offering is in refunds (the terms may say "sold part only") */}
-                        {whyRefund && <p className="m-0 mt-2 text-[13px] text-hanji-100">{copy.refund.reason[whyRefund]}</p>}
                     </div>
                 </div>
                 {live ? (
@@ -260,7 +264,7 @@ function OfferingView() {
                         <div className="flex items-baseline justify-between gap-3 flex-wrap">
                             <Eyebrow locale={copy.locale}>{o.settled || atClose ? copy.offering.progressEyebrowFinal : copy.offering.progressEyebrow}</Eyebrow>
                             <span className="num text-[15px] text-brass-400">
-                                {copy.offering.ofTarget(pctNum.toFixed(0))}{pctNum > 100 ? ` · ${copy.home.over}` : ""}
+                                {copy.offering.ofTarget(pctText(o.totalCommitted, o.raiseTarget).replace(/%$/, ""))}{pctNum > 100 ? ` · ${copy.home.over}` : ""}
                             </span>
                         </div>
                         <div className="mt-3 flex flex-wrap items-baseline gap-x-2">
@@ -324,7 +328,7 @@ function OfferingView() {
                                     ))}
                                 </div>
                                 <div className="text-[12px] text-hanji-400 mb-4">
-                                    ≈ <span className="num">{o.price > 0n ? fmt((amountWei * 10n ** 18n) / o.price) : "0"}</span>{copy.offering.unit}
+                                    ≈ <span className="num">{fmt(estTokens)}</span>{unitFor(copy, estTokens)}
                                 </div>
                                 {gate === "connect" ? (
                                     <PrimaryBtn className="w-full" onClick={wc.connectWallet} disabled={wc.isPending}>{copy.connect}</PrimaryBtn>
@@ -364,10 +368,12 @@ function OfferingView() {
                                         {frozen ? (
                                             <SecondaryBtn className="w-full" disabled>{copy.offering.cancelLocked}</SecondaryBtn>
                                         ) : (
-                                            <TxButton variant="secondary" className="w-full" action={(run) =>
+                                            // keyed by the amount: a changed commitment starts from the first step
+                                            // again; a freeze unmounts it (the branch above)
+                                            <CancelAll key={String(myCommitted)} amount={myCommitted} action={(run) =>
                                                 run(copy.offering.cancelCta, () =>
                                                     writeContractAsync({address: o.address, abi: OfferingL1Abi, functionName: "cancel", args: [myCommitted], chainId: giwaSepolia.id}))
-                                            }>{copy.offering.cancelAll}</TxButton>
+                                            } />
                                         )}
                                     </div>
                                 )}
@@ -416,7 +422,7 @@ function InfoGrid({o, walletLimit, minCommit}: {o: OfferingInfo; walletLimit: bi
     const copy = useCopy();
     const rows: [string, string][] = [
         [copy.terms.price, copy.offering.perToken(fmt(o.price, 0))],
-        [copy.offering.saleQty, `${fmt(o.qSale, 2)}${copy.offering.unit}`], // C1: (고정 공급) 라벨 제거
+        [copy.offering.saleQty, `${fmt(o.qSale, 2)}${unitFor(copy, o.qSale)}`], // C1: (고정 공급) 라벨 제거
         [copy.offering.minCommit, minCommit > 0n ? `${fmt(minCommit, 0)} KRWs` : "—"], // 9-b: 최소 응모 표기
         [copy.offering.walletLimit, walletLimit > 0n ? `${fmt(walletLimit, 0)} KRWs` : "—"],
         [copy.offering.ifMissed, o.refundMode === 0 ? copy.terms.refundAll : copy.terms.refundPartial],
@@ -513,7 +519,7 @@ function SettledPanel({o, account, alloc, claimed, myCommitted, claim}: {
                 <SecondaryBtn className="w-full" disabled>{copy.offering.claimed}</SecondaryBtn>
             ) : (
                 <TxButton className="w-full" action={claim(alloc)}>
-                    {copy.offering.claimWith(fmt(alloc.allocation, 2), copy.offering.unit, alloc.refund > 0n)}
+                    {copy.offering.claimWith(fmt(alloc.allocation, 2), unitFor(copy, alloc.allocation), alloc.refund > 0n)}
                 </TxButton>
             )}
             <p className="text-[12px] text-hanji-400 mt-3 mb-0 text-center">{copy.offering.recheckNote}</p>
@@ -543,4 +549,21 @@ function VestingNote({vesting}: {vesting: `0x${string}` | undefined}) {
     const [start, duration, cliff] = (reads.data?.map((x) => (x.status === "success" ? x.result : undefined)) ?? []) as [bigint?, bigint?, bigint?];
     if (start === undefined || duration === undefined || cliff === undefined) return null;
     return <p className="m-0">{copy.offering.aboutVesting(spanText(duration, copy), cliff > start ? spanText(cliff - start, copy) : null)}</p>;
+}
+
+/** "Cancel all" in two steps (W-T82): the first click only asks, the second sends cancel(amount).
+ *  Inline, no window.confirm. */
+function CancelAll({amount, action}: {amount: bigint; action: (run: RunFn) => Promise<unknown>}) {
+    const copy = useCopy();
+    const [asking, setAsking] = useState(false);
+    if (!asking) return <SecondaryBtn className="w-full" onClick={() => setAsking(true)}>{copy.offering.cancelAll}</SecondaryBtn>;
+    return (
+        <div>
+            <p className="m-0 mb-3 text-[13px] text-hanji-100">{copy.offering.cancelConfirm(fmt(amount, 0))}</p>
+            <div className="grid grid-cols-2 gap-2">
+                <TxButton variant="secondary" className="w-full" action={action}>{copy.offering.cancelConfirmCta}</TxButton>
+                <SecondaryBtn className="w-full" onClick={() => setAsking(false)}>{copy.offering.cancelKeep}</SecondaryBtn>
+            </div>
+        </div>
+    );
 }
