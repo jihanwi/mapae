@@ -75,6 +75,8 @@ export const ko = {
         walletNote: "메타마스크 같은 브라우저 지갑을 설치해요",
         walletInstall: "메타마스크 설치 ↗",
         walletInstallUrl: "https://metamask.io/download/",
+        walletReload: "설치한 뒤 이 페이지를 새로고침해야 지갑이 보여요",
+        noWalletNotice: "이 브라우저에서 지갑을 찾지 못했어요. 1단계에서 지갑을 설치한 뒤 페이지를 새로고침해 주세요",
         networkTitle: "지갑 연결과 네트워크",
         networkNote: "지갑을 연결하고 네트워크를 GIWA Sepolia 테스트넷으로 맞춰요",
         gasTitle: "가스용 테스트 ETH",

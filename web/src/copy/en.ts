@@ -70,6 +70,8 @@ export const en = {
         walletNote: "Install a browser wallet such as MetaMask.",
         walletInstall: "Install MetaMask ↗",
         walletInstallUrl: "https://metamask.io/download/",
+        walletReload: "After installing, reload this page so it can find the wallet.",
+        noWalletNotice: "No wallet found in this browser. Install one in step 1, then reload this page.",
         networkTitle: "Connect and set the network",
         networkNote: "Connect your wallet and switch it to the GIWA Sepolia testnet.",
         gasTitle: "Test ETH for gas",

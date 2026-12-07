@@ -2,7 +2,7 @@
 // trade or commit"; each step reads its own state and shows a check when it is finished.
 // Layout follows OnboardingModal: w-full with a max width and an mx-4 gutter at 390px, scrolls
 // inside (max-h + overflow-y-auto), closes on a backdrop click.
-import {ReactNode, useCallback, useState} from "react";
+import {ReactNode, useCallback, useEffect, useRef, useState} from "react";
 import {useAccount, useConnectors, useWriteContract} from "wagmi";
 import {useCopy} from "../copy";
 import {giwaSepolia} from "../config/chain";
@@ -14,7 +14,7 @@ import {useWalletConnect} from "../hooks/useWalletConnect";
 import {FLAGS} from "../lib/flags";
 import {tryGuideSteps, walletDetected} from "../lib/tryGuide";
 import {Step} from "./OnboardingModal";
-import {TryGuideCtx} from "./tryGuideContext";
+import {OpenTryGuide, TryGuideCtx} from "./tryGuideContext";
 import {useGlobalTxBusy, useTx} from "./tx";
 import {PrimaryBtn, SecondaryBtn} from "./ui";
 import {OpenInWalletApp, WalletPicker} from "./WalletPicker";
@@ -22,22 +22,45 @@ import {OpenInWalletApp, WalletPicker} from "./WalletPicker";
 /** Provides useTryGuide() and renders the modal. With the flag off it provides nothing. */
 export function TryGuideProvider({children}: {children: ReactNode}) {
     const [open, setOpen] = useState(false);
-    const show = useCallback(() => setOpen(true), []);
+    // Set when "Connect wallet" opened the guide because the browser has no wallet (W-T80).
+    const [noWalletHint, setNoWalletHint] = useState(false);
+    const show = useCallback<OpenTryGuide>((o) => {
+        setOpen(true);
+        setNoWalletHint(o?.reason === "noWallet");
+    }, []);
+    const close = useCallback(() => {
+        setOpen(false);
+        setNoWalletHint(false);
+    }, []);
     if (!FLAGS.tryGuide) return <>{children}</>;
     return (
         <TryGuideCtx.Provider value={show}>
             {children}
-            {open && <TryGuideModal onClose={() => setOpen(false)} />}
+            {open && <TryGuideModal noWalletHint={noWalletHint} onClose={close} />}
         </TryGuideCtx.Provider>
     );
 }
 
-function TryGuideModal({onClose}: {onClose: () => void}) {
+function TryGuideModal({noWalletHint, onClose}: {noWalletHint: boolean; onClose: () => void}) {
     const tr = useCopy();
     const t = tr.tryGuide;
     const {isConnected, chainId} = useAccount();
     const connectors = useConnectors();
-    const wc = useWalletConnect();
+    // Step 2's own "no wallet" handling (W-T80): the hook's default would call the guide's opener,
+    // which does nothing on a guide that is already open. Instead show the notice and bring step 1
+    // into view. `nudge` re-runs the scroll on every such click, after the notice has rendered.
+    const [hint, setHint] = useState(false);
+    const [nudge, setNudge] = useState(0);
+    const step1Ref = useRef<HTMLDivElement>(null);
+    const wc = useWalletConnect({
+        onNoWallet: () => {
+            setHint(true);
+            setNudge((n) => n + 1);
+        },
+    });
+    useEffect(() => {
+        if (nudge > 0) step1Ref.current?.scrollIntoView({block: "nearest"});
+    }, [nudge]);
     const {switchToGiwa, isPending: switching} = useSwitchToGiwa();
     // The offering section's reads: ADDR_L1.mockKRW balance and ADDR_L1.dojangAnyOf verification.
     const {krwBalance, verified, ethBalance} = useOnboarding();
@@ -54,6 +77,7 @@ function TryGuideModal({onClose}: {onClose: () => void}) {
         verified,
         krw: krwBalance,
     });
+    const showHint = (hint || noWalletHint) && !s.wallet;
     const blocked = !s.network || busy || globalBusy || ethBalance === 0n;
     const doneLine = (label: string) => <p className="m-0 min-h-[32px] flex items-center text-[13px] text-success">✓ {tr.onboarding.done(label)}</p>;
 
@@ -70,15 +94,25 @@ function TryGuideModal({onClose}: {onClose: () => void}) {
                     </button>
                 </div>
 
-                <Step n={1} title={t.walletTitle} done={s.wallet}>
-                    <p className="m-0 mb-2 text-[13px] text-hanji-400">{t.walletNote}</p>
-                    <a href={t.walletInstallUrl} target="_blank" rel="noopener noreferrer" className="inline-flex items-center min-h-[32px] text-[13px] text-brass-400 hover:text-hanji-100">
-                        {t.walletInstall}
-                    </a>
-                </Step>
+                <div ref={step1Ref}>
+                    {showHint && (
+                        <div role="status" className="rounded-input px-4 py-3.5 mb-4 text-[14px] text-brass-400 border border-brass-600 bg-ink-900">
+                            {t.noWalletNotice}
+                        </div>
+                    )}
+                    <Step n={1} title={t.walletTitle} done={s.wallet}>
+                        <p className="m-0 mb-2 text-[13px] text-hanji-400">{t.walletNote}</p>
+                        {showHint && <p className="m-0 mb-2 text-[13px] text-hanji-400">{t.walletReload}</p>}
+                        <a href={t.walletInstallUrl} target="_blank" rel="noopener noreferrer" className="inline-flex items-center min-h-[32px] text-[13px] text-brass-400 hover:text-hanji-100">
+                            {t.walletInstall}
+                        </a>
+                    </Step>
+                </div>
 
                 <Step n={2} title={t.networkTitle} done={s.network}>
                     <p className="m-0 mb-3 text-[13px] text-hanji-400">{t.networkNote}</p>
+                    {/* Not disabled when no wallet is detected: an extension that injects late must
+                        still connect, so the hook decides and calls onNoWallet when there is none. */}
                     {!isConnected ? (
                         <PrimaryBtn className="w-full" disabled={wc.isPending} onClick={wc.connectWallet}>
                             {tr.connect}

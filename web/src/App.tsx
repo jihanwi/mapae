@@ -138,7 +138,7 @@ function Nav() {
     // open): the text from lg only, because below that the faucet, the nickname and the wallet chip
     // already fill the row (estimated from the class widths: at 390px the row has 358px).
     const guideBtn = openGuide && showTryGuideEntry({connected: isConnected, ready, verified, krw: krwBalance}) ? (
-        <button onClick={openGuide} aria-label={tr.tryGuide.homeLink}
+        <button onClick={() => openGuide()} aria-label={tr.tryGuide.homeLink}
             className={`${isConnected ? "hidden lg:inline-flex" : "inline-flex"} flex-none items-center justify-center min-h-[44px] min-w-[32px] sm:px-1.5 text-[13px] text-hanji-400 hover:text-hanji-100 whitespace-nowrap`}>
             <span className="hidden sm:inline">{tr.tryGuide.navEntry}</span>
             <span aria-hidden="true" className="sm:hidden w-[26px] h-[26px] rounded-full border border-ink-700 grid place-items-center text-[14px]">?</span>
