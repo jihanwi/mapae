@@ -97,6 +97,68 @@ const pctText = (bps: bigint | number) => String(Number(bps) / 100);
 const daysText = (sec: bigint, copy: Copy) =>
     sec % DAY === 0n ? copy.offering.days((sec / DAY).toLocaleString(copy.locale)) : copy.offering.hours((sec / HOUR).toLocaleString(copy.locale));
 
+type Pair = readonly [lo: string, hi: string];
+
+/** The lo / hi texts of every ranged field, built once (W-T81). checkCreate's range errors and
+ *  rangeHints both read them from here, so the hint shown up front and the error shown after a
+ *  wrong value can never name different bounds. Numbers come from `b` and the codegen constants. */
+function boundTexts(b: ChainBounds, copy: Copy) {
+    const minRaise = b.guide.minRaise > b.minRaise ? b.guide.minRaise : b.minRaise;
+    const minH = OFFERING_CONSTS.MIN_DURATION / HOUR;
+    const maxH = OFFERING_CONSTS.MAX_DURATION / HOUR;
+    const V = MAPAEVESTING_CONSTS;
+    const krwPair = (lo: bigint, hi: bigint): Pair => [`${krwText(lo, copy)} KRWs`, `${krwText(hi, copy)} KRWs`];
+    const pctPair = (lo: bigint | number, hi: bigint | number): Pair => [`${pctText(lo)}%`, `${pctText(hi)}%`];
+    return {
+        minRaise,
+        minH,
+        maxH,
+        price: krwPair(b.guide.minPrice, b.guide.maxPrice),
+        raiseTarget: krwPair(minRaise, b.guide.maxRaise),
+        durationHours: [copy.offering.hours(String(minH)), copy.offering.hours(String(maxH))] as Pair,
+        salePct: pctPair(OFFERING_CONSTS.MIN_F_BPS, OFFERING_CONSTS.MAX_F_BPS),
+        issuerPct: pctPair(OFFERING_CONSTS.MIN_CREATOR_TOKEN_BPS, OFFERING_CONSTS.MAX_CREATOR_TOKEN_BPS),
+        lpPct: pctPair(OFFERING_CONSTS.MIN_C_BPS, OFFERING_CONSTS.MAX_C_BPS),
+        vestingDays: [daysText(V.MIN_VESTING_DURATION, copy), daysText(V.MAX_VESTING_DURATION, copy)] as Pair,
+        sponsorBurnPct: pctPair(0, SPONSORSHIP_CONSTS.MAX_BURN_SHARE_BPS),
+        upfrontPct: pctPair(0, b.band.maxUpfrontBps),
+        lockValue: [daysText(b.band.minLockDuration, copy), daysText(b.band.maxLockDuration, copy)] as Pair,
+        lockCliffMax: daysText(b.band.maxLockCliff, copy),
+    };
+}
+
+/** Per-wallet limit band for a raise target: the wei bounds and the four texts the copy takes. */
+function walletBand(raise: bigint, b: ChainBounds, copy: Copy) {
+    const lo = (raise * BigInt(b.guide.minWalletLimitBps)) / BPS;
+    const hi = (raise * BigInt(b.guide.maxWalletLimitBps)) / BPS;
+    const texts = [pctText(b.guide.minWalletLimitBps), pctText(b.guide.maxWalletLimitBps), krwText(lo, copy), krwText(hi, copy)] as const;
+    return {lo, hi, texts};
+}
+
+/** Allowed ranges shown under each input before anything is typed (W-T81). Same bounds as
+ *  checkCreate's errors; the per-wallet limit is a share of the raise target, so its range only
+ *  appears once the target itself parses and is in range. */
+export function rangeHints(f: CreateForm, b: ChainBounds, copy: Copy = ko): Partial<Record<keyof CreateForm, string>> {
+    const t = copy.offeringCreate;
+    const T = boundTexts(b, copy);
+    const raise = parseKrw(f.raiseTarget);
+    const raiseOk = raise !== null && raise >= T.minRaise && raise <= b.guide.maxRaise;
+    return {
+        price: t.hintRange(...T.price),
+        raiseTarget: t.hintRange(...T.raiseTarget),
+        durationHours: t.hintRange(...T.durationHours),
+        walletLimit: raiseOk ? t.hintWalletLimit(...walletBand(raise, b, copy).texts) : t.hintWalletLimitFirst,
+        salePct: t.hintRange(...T.salePct),
+        issuerPct: t.hintRange(...T.issuerPct),
+        lpPct: t.hintRange(...T.lpPct),
+        vestingDays: t.hintRange(...T.vestingDays),
+        upfrontPct: t.hintRange(...T.upfrontPct),
+        lockValue: t.hintRange(...T.lockValue),
+        lockCliffValue: t.hintAtMost(T.lockCliffMax),
+        sponsorBurnPct: t.hintRange(...T.sponsorBurnPct),
+    };
+}
+
 export type Values = {
     name: string;
     symbol: string;
@@ -125,7 +187,8 @@ export type Check = {errors: Partial<Record<keyof CreateForm | "allocation", str
 export function checkCreate(f: CreateForm, b: ChainBounds, copy: Copy = ko): Check {
     const e: Check["errors"] = {};
     const t = copy.offeringCreate.err;
-    const range = (lo: string, hi: string) => t.range(lo, hi);
+    const T = boundTexts(b, copy);
+    const range = (p: Pair) => t.range(p[0], p[1]);
 
     const name = f.name.trim();
     if (name === "") e.name = t.required;
@@ -136,26 +199,23 @@ export function checkCreate(f: CreateForm, b: ChainBounds, copy: Copy = ko): Che
 
     const price = parseKrw(f.price);
     if (price === null) e.price = t.wholeKrw;
-    else if (price < b.guide.minPrice || price > b.guide.maxPrice) e.price = range(`${krwText(b.guide.minPrice, copy)} KRWs`, `${krwText(b.guide.maxPrice, copy)} KRWs`);
+    else if (price < b.guide.minPrice || price > b.guide.maxPrice) e.price = range(T.price);
 
     const raise = parseKrw(f.raiseTarget);
-    const minRaise = b.guide.minRaise > b.minRaise ? b.guide.minRaise : b.minRaise;
+    const minRaise = T.minRaise;
     if (raise === null) e.raiseTarget = t.wholeKrw;
-    else if (raise < minRaise || raise > b.guide.maxRaise) e.raiseTarget = range(`${krwText(minRaise, copy)} KRWs`, `${krwText(b.guide.maxRaise, copy)} KRWs`);
+    else if (raise < minRaise || raise > b.guide.maxRaise) e.raiseTarget = range(T.raiseTarget);
     else if (price !== null && qSaleOf(raise, price) === 0n) e.raiseTarget = t.zeroQuantity;
 
     const hours = parseWhole(f.durationHours);
-    const minH = OFFERING_CONSTS.MIN_DURATION / HOUR;
-    const maxH = OFFERING_CONSTS.MAX_DURATION / HOUR;
     if (hours === null) e.durationHours = t.whole;
-    else if (hours < minH || hours > maxH) e.durationHours = range(copy.offering.hours(String(minH)), copy.offering.hours(String(maxH)));
+    else if (hours < T.minH || hours > T.maxH) e.durationHours = range(T.durationHours);
 
     const wl = parseKrw(f.walletLimit);
     if (wl === null) e.walletLimit = t.wholeKrw;
     else if (raise !== null && !e.raiseTarget) {
-        const lo = (raise * BigInt(b.guide.minWalletLimitBps)) / BPS;
-        const hi = (raise * BigInt(b.guide.maxWalletLimitBps)) / BPS;
-        if (wl < lo || wl > hi) e.walletLimit = t.walletLimit(pctText(b.guide.minWalletLimitBps), pctText(b.guide.maxWalletLimitBps), krwText(lo, copy), krwText(hi, copy));
+        const band = walletBand(raise, b, copy);
+        if (wl < band.lo || wl > band.hi) e.walletLimit = t.walletLimit(...band.texts);
     }
     const mc = parseKrw(f.minCommit);
     if (mc === null || mc === 0n) e.minCommit = t.minCommitPositive;
@@ -165,11 +225,11 @@ export function checkCreate(f: CreateForm, b: ChainBounds, copy: Copy = ko): Che
     const cr = parsePct(f.issuerPct);
     const c = parsePct(f.lpPct);
     if (fBps === null) e.salePct = t.pct;
-    else if (fBps < OFFERING_CONSTS.MIN_F_BPS || fBps > OFFERING_CONSTS.MAX_F_BPS) e.salePct = range(`${pctText(OFFERING_CONSTS.MIN_F_BPS)}%`, `${pctText(OFFERING_CONSTS.MAX_F_BPS)}%`);
+    else if (fBps < OFFERING_CONSTS.MIN_F_BPS || fBps > OFFERING_CONSTS.MAX_F_BPS) e.salePct = range(T.salePct);
     if (cr === null) e.issuerPct = t.pct;
-    else if (cr < OFFERING_CONSTS.MIN_CREATOR_TOKEN_BPS || cr > OFFERING_CONSTS.MAX_CREATOR_TOKEN_BPS) e.issuerPct = range(`${pctText(OFFERING_CONSTS.MIN_CREATOR_TOKEN_BPS)}%`, `${pctText(OFFERING_CONSTS.MAX_CREATOR_TOKEN_BPS)}%`);
+    else if (cr < OFFERING_CONSTS.MIN_CREATOR_TOKEN_BPS || cr > OFFERING_CONSTS.MAX_CREATOR_TOKEN_BPS) e.issuerPct = range(T.issuerPct);
     if (c === null) e.lpPct = t.pct;
-    else if (c < OFFERING_CONSTS.MIN_C_BPS || c > OFFERING_CONSTS.MAX_C_BPS) e.lpPct = range(`${pctText(OFFERING_CONSTS.MIN_C_BPS)}%`, `${pctText(OFFERING_CONSTS.MAX_C_BPS)}%`);
+    else if (c < OFFERING_CONSTS.MIN_C_BPS || c > OFFERING_CONSTS.MAX_C_BPS) e.lpPct = range(T.lpPct);
     // Offering: f + creator + (c x f) must fit in 100% of the supply
     if (fBps !== null && cr !== null && c !== null && !e.salePct && !e.issuerPct && !e.lpPct) {
         const sum = BigInt(fBps) + BigInt(cr) + lpTokenBpsOf(c, fBps);
@@ -180,7 +240,7 @@ export function checkCreate(f: CreateForm, b: ChainBounds, copy: Copy = ko): Che
     const vc = parseWhole(f.vestingCliffDays);
     const V = MAPAEVESTING_CONSTS;
     if (vd === null) e.vestingDays = t.whole;
-    else if (vd * DAY < V.MIN_VESTING_DURATION || vd * DAY > V.MAX_VESTING_DURATION) e.vestingDays = range(daysText(V.MIN_VESTING_DURATION, copy), daysText(V.MAX_VESTING_DURATION, copy));
+    else if (vd * DAY < V.MIN_VESTING_DURATION || vd * DAY > V.MAX_VESTING_DURATION) e.vestingDays = range(T.vestingDays);
     if (vc === null) e.vestingCliffDays = t.whole;
     else if (vc * DAY < V.MIN_CLIFF) e.vestingCliffDays = t.atLeast(daysText(V.MIN_CLIFF, copy));
     else if (vd !== null && vc > vd) e.vestingCliffDays = t.cliffOverDuration;
@@ -188,20 +248,20 @@ export function checkCreate(f: CreateForm, b: ChainBounds, copy: Copy = ko): Che
     const burn = parsePct(f.sponsorBurnPct);
     if (f.withSponsorship) {
         if (burn === null) e.sponsorBurnPct = t.pct;
-        else if (burn > SPONSORSHIP_CONSTS.MAX_BURN_SHARE_BPS) e.sponsorBurnPct = range("0%", `${pctText(SPONSORSHIP_CONSTS.MAX_BURN_SHARE_BPS)}%`);
+        else if (burn > SPONSORSHIP_CONSTS.MAX_BURN_SHARE_BPS) e.sponsorBurnPct = range(T.sponsorBurnPct);
     }
 
     const up = parsePct(f.upfrontPct);
     if (up === null) e.upfrontPct = t.pct;
-    else if (up > b.band.maxUpfrontBps) e.upfrontPct = range("0%", `${pctText(b.band.maxUpfrontBps)}%`);
+    else if (up > b.band.maxUpfrontBps) e.upfrontPct = range(T.upfrontPct);
     const lv = parseWhole(f.lockValue);
     const lockSec = lv === null ? null : lv * unitSec(f.lockUnit);
     if (lockSec === null) e.lockValue = t.whole;
-    else if (lockSec < b.band.minLockDuration || lockSec > b.band.maxLockDuration) e.lockValue = range(daysText(b.band.minLockDuration, copy), daysText(b.band.maxLockDuration, copy));
+    else if (lockSec < b.band.minLockDuration || lockSec > b.band.maxLockDuration) e.lockValue = range(T.lockValue);
     const lcv = parseWhole(f.lockCliffValue);
     const lockCliff = lcv === null ? null : lcv * unitSec(f.lockCliffUnit);
     if (lockCliff === null) e.lockCliffValue = t.whole;
-    else if (lockCliff > b.band.maxLockCliff) e.lockCliffValue = t.atMost(daysText(b.band.maxLockCliff, copy));
+    else if (lockCliff > b.band.maxLockCliff) e.lockCliffValue = t.atMost(T.lockCliffMax);
     else if (lockSec !== null && lockCliff > lockSec) e.lockCliffValue = t.cliffOverLock;
 
     if (Object.keys(e).length > 0) return {errors: e, values: null};
