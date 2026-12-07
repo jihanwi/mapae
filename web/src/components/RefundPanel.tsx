@@ -12,7 +12,7 @@ import {fmtWhen} from "../lib/format";
 import {OfferingL1Abi} from "../contracts/abisV3L1";
 import {giwaSepolia} from "../config/chain";
 import {OfferingInfo, useOfferingDetailApi} from "../hooks";
-import {afterDeadline, AfterDeadline, allowsZeroCommitClose} from "../lib/offeringPhase";
+import {afterDeadline, AfterDeadline, allowsZeroCommitClose, refundReason} from "../lib/offeringPhase";
 import {revertName} from "../lib/errors";
 import {fmt} from "../lib/format";
 import {RunFn, TxButton} from "./tx";
@@ -37,7 +37,7 @@ export function refundErrorText(e: unknown, copy: Copy = ko): string {
     return (name && t.errors[name]) || t.errors.unknown;
 }
 
-const date = (sec: bigint, locale: string) => fmtWhen(Number(sec) * 1000, locale, true);
+const date = (sec: bigint, locale: string) => fmtWhen(Number(sec) * 1000, locale, true, true);
 
 export function RefundPanel({o, myCommitted, onChanged}: {o: OfferingInfo; myCommitted: bigint | undefined; onChanged: () => void}) {
     const copy = useCopy();
@@ -102,6 +102,10 @@ export function RefundPanel({o, myCommitted, onChanged}: {o: OfferingInfo; myCom
     };
 
     const note = (text: string) => <p className="m-0 text-[13px] text-hanji-400 leading-relaxed">{text}</p>;
+    // W-T77: why refunds are open, above the "refunds are open" sentence (startedHere: the indexer's
+    // refunding flag may lag behind a refund started on this screen)
+    const why = refundReason({refunding: o.refunding || startedHere, phase: o.phase, refundMode: o.refundMode, totalCommitted: o.totalCommitted, raiseTarget: o.raiseTarget});
+    const whyLine = why ? <p className="m-0 mb-2 text-[13px] text-hanji-100 leading-relaxed">{t.reason[why]}</p> : null;
     let body: React.ReactNode = null;
     switch (state.kind) {
         case "open":
@@ -137,6 +141,7 @@ export function RefundPanel({o, myCommitted, onChanged}: {o: OfferingInfo; myCom
         case "claim":
             body = (
                 <>
+                    {whyLine}
                     {note(t.refundingNote)}
                     <TxButton className="w-full mt-4" action={send("refund", t.claimLabel, () => setRefundedHere(state.amount))}>
                         {t.claimCta(fmt(state.amount, 0))}
@@ -147,7 +152,7 @@ export function RefundPanel({o, myCommitted, onChanged}: {o: OfferingInfo; myCom
         case "refunding":
             body = state.refunded
                 ? <p className="m-0 text-[14px] text-hanji-100 font-semibold">{t.refunded(fmt(refundedHere ?? indexedAmount, 0))}</p>
-                : note(t.refundingOther);
+                : <>{whyLine}{note(t.refundingOther)}</>;
             break;
         case "awaitSettle":
             body = note(t.awaitSettle(date(state.emergencyAt, copy.locale)));

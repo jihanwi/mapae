@@ -10,6 +10,7 @@ import {labelOf, OfferingInfo, useOfferings, useOfferingsApi} from "../hooks";
 import {useCurveMeta} from "../hooks/meta";
 import {fmt} from "../lib/format";
 import {hms, pickStrip, StripPick} from "../lib/offeringStrip";
+import {pctText} from "../lib/offeringList";
 import {Badge, Eyebrow, Gauge} from "./ui";
 import {CurveAvatar} from "./MetaForm";
 import {useNow} from "./feed";
@@ -22,7 +23,6 @@ function StripCard({pick, now, imageUrl}: {pick: StripPick<OfferingInfo>; now: n
     const {o, kind} = pick;
     const c = labelOf(o);
     const left = Number(o.deadline) - now;
-    const pct = o.raiseTarget > 0n ? Number((o.totalCommitted * 1000n) / o.raiseTarget) / 10 : 0;
     return (
         <Link
             to={`/offering/${o.address}`}
@@ -51,7 +51,7 @@ function StripCard({pick, now, imageUrl}: {pick: StripPick<OfferingInfo>; now: n
                     </div>
                     <div className="mt-2 flex justify-between gap-3 flex-wrap text-[12px] text-hanji-400">
                         <span>
-                            {s.committed} <span className="num text-hanji-100">{pct.toFixed(0)}%</span>
+                            {s.committed} <span className="num text-hanji-100">{pctText(o.totalCommitted, o.raiseTarget)}</span>
                         </span>
                         <span>
                             {s.closesIn} <span className="num text-hanji-100">{hms(left)}</span>

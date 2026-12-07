@@ -1,5 +1,5 @@
 import {describe, expect, it} from "vitest";
-import {checkStart, earliestMinutes, launchArgs, parseLocalDateTime, SUBMIT_MARGIN_SEC, toLocalInput, utcOffsetLabel} from "./launchOptions";
+import {checkStart, earliestMinutes, launchArgs, minStartInputSec, parseLocalDateTime, startLabel, SUBMIT_MARGIN_SEC, toLocalInput, utcOffsetLabel} from "./launchOptions";
 
 const NOW = 1_800_000_000;
 const MIN = 600;
@@ -46,5 +46,21 @@ describe("local date-time input", () => {
     });
     it("offset label has the UTC prefix", () => {
         expect(utcOffsetLabel(NOW)).toMatch(/^UTC([+-]\d{1,2}(:\d{2})?)?$/);
+    });
+});
+
+describe("W-T77: the earliest pick the datetime input offers", () => {
+    it("is accepted by checkStart at that moment, on a whole minute, and one minute earlier is too soon", () => {
+        for (const now of [NOW, NOW + 1, NOW + 37, NOW + 59]) {
+            const min = minStartInputSec(now, MIN);
+            expect(min % 60).toBe(0);
+            expect(checkStart(min, now, MIN, MAX)).toEqual({ok: true});
+            expect(checkStart(min - 60, now, MIN, MAX)).toEqual({ok: false, reason: "tooSoon"});
+            // what the input shows parses back to the same second
+            expect(parseLocalDateTime(toLocalInput(min))).toBe(min);
+        }
+    });
+    it("startLabel with the zone", () => {
+        expect(startLabel(NOW, "ko-KR", true)).toBe(`${startLabel(NOW, "ko-KR")} (${utcOffsetLabel(NOW)})`);
     });
 });

@@ -9,12 +9,27 @@ export const isOpenNow = (o: ListOffering, nowMs: number) => !o.settled && !isRe
 
 const cmp = (a: bigint, b: bigint) => (a < b ? -1 : a > b ? 1 : 0);
 
-/** "OPEN NOW" (nearest deadline first) and "SETTLED AND CLOSED" (everything else: settled, in
- *  refunds, past the deadline awaiting settle; latest deadline first). */
+/** Order of the closed section's groups (W-T77): settled, then past the deadline awaiting settle,
+ *  then in refunds. */
+const closedRank = (o: ListOffering) => (o.settled ? 0 : isRefundState(o) ? 2 : 1);
+
+/** "OPEN NOW" (nearest deadline first) and "SETTLED AND CLOSED" (everything else, by group: settled,
+ *  past the deadline awaiting settle, in refunds; latest deadline first inside a group). */
 export function offeringSections<T extends ListOffering>(offerings: readonly T[], nowMs: number): {open: T[]; closed: T[]} {
     const open = offerings.filter((o) => isOpenNow(o, nowMs)).sort((a, b) => cmp(a.deadline, b.deadline));
-    const closed = offerings.filter((o) => !isOpenNow(o, nowMs)).sort((a, b) => cmp(b.deadline, a.deadline));
+    const closed = offerings.filter((o) => !isOpenNow(o, nowMs)).sort((a, b) => closedRank(a) - closedRank(b) || cmp(b.deadline, a.deadline));
     return {open, closed};
+}
+
+/** The progress figure of a list card or the home strip (W-T77): "0%" with no commitment, one
+ *  decimal below 1% ("0.1%", and "<0.1%" for a commitment too small to show), a whole number from
+ *  1% on (floored, as before). */
+export function pctText(committed: bigint, target: bigint): string {
+    if (target <= 0n || committed <= 0n) return "0%";
+    const tenths = (committed * 1000n) / target; // 0.1% units, floored
+    if (tenths === 0n) return "<0.1%";
+    if (tenths < 10n) return `0.${tenths}%`;
+    return `${tenths / 10n}%`;
 }
 
 /** The commit panel's "Min" and "Up to limit" amounts from values already read. `null` hides or

@@ -35,5 +35,16 @@ export function commitBlock(p: CommitGuardInput, copy: Copy = ko): string {
     return "";
 }
 
+/** W-T77: which button the commit panel shows, chosen before commitBlock (whose order and
+ *  sentences stay as they are): connect a wallet, switch to GIWA Sepolia, verify (demo), or the
+ *  usual amount -> approve -> commit. */
+export type CommitGate = "connect" | "switch" | "verify" | "commit";
+export function commitGate(p: {account: string | undefined; wrongChain: boolean; verified: boolean}): CommitGate {
+    if (!p.account) return "connect";
+    if (p.wrongChain) return "switch";
+    if (!p.verified) return "verify";
+    return "commit";
+}
+
 /** True when the connected wallet is the offering's issuer (no commit area at all). */
 export const isIssuerWallet = (account: string | undefined, creator: string) => !!account && account.toLowerCase() === creator.toLowerCase();

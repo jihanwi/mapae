@@ -1,5 +1,5 @@
 import {useEffect, useMemo, useState} from "react";
-import {afterDeadline, allowsZeroCommitClose, isRefundState} from "../lib/offeringPhase";
+import {afterDeadline, allowsZeroCommitClose, isRefundState, refundReason} from "../lib/offeringPhase";
 import {guideSteps, offeringGuide, type Guide, type GuideStage} from "../lib/offeringGuide";
 import {allocationUrl} from "../lib/allocationUrl";
 import {Link, useParams} from "react-router-dom";
@@ -9,14 +9,17 @@ import {Abi, formatUnits, parseUnits} from "viem";
 import {useCopy} from "../copy";
 import {ADDR_L1} from "../contracts/addressesV3L1";
 import {MapaeVestingL1Abi, OfferingL1Abi} from "../contracts/abisV3L1";
-import {MockKRWV3Abi} from "../contracts/abisV3";
+import {MockDojangV3Abi, MockKRWV3Abi} from "../contracts/abisV3";
 import {labelOf, OfferingInfo, useOfferings, useOnboarding, useParticipantCount, useRedeemItems} from "../hooks";
 import {ProceedsPanel} from "../components/ProceedsPanel";
 import {ChainTerms} from "../components/ChainTerms";
 import {RefundPanel, useChainTime} from "../components/RefundPanel";
 import {DisclosureSection} from "../components/DisclosureSection";
 import {spanText} from "../lib/proceedsText";
-import {commitBlock, isIssuerWallet} from "../lib/commitGuard";
+import {commitBlock, commitGate, isIssuerWallet} from "../lib/commitGuard";
+import {useWalletConnect} from "../hooks/useWalletConnect";
+import {useSwitchToGiwa} from "../hooks/useSwitchToGiwa";
+import {OpenInWalletApp, WalletPicker} from "../components/WalletPicker";
 import {needsApproval, useApprovalStep} from "../hooks/approval";
 import {Badge, Eyebrow, Gauge, Icon, Medallion, NetError, PrimaryBtn, SecondaryBtn, Skeleton, TextSkeleton} from "../components/ui";
 import {ALLOC_README} from "../lib/allocationUrl";
@@ -67,8 +70,11 @@ function OfferingView() {
     const {addr} = useParams<{addr: `0x${string}`}>();
     const {offerings, isLoading, isError, refetch} = useOfferings();
     const o = offerings.find((x) => x.address.toLowerCase() === addr?.toLowerCase());
-    const {address: account} = useAccount();
-    const {krwBalance, verified} = useOnboarding();
+    const {address: account, chainId} = useAccount();
+    const {krwBalance, verified, ethBalance} = useOnboarding();
+    // W-T77: the commit panel connects, switches the chain and verifies in place
+    const wc = useWalletConnect();
+    const {switchToGiwa} = useSwitchToGiwa();
     const participants = useParticipantCount(o?.address, o?.factory);
     const {writeContractAsync} = useWriteContract();
     // W-T37: shared approval step (exact amount, only when short, waits for the new allowance)
@@ -149,6 +155,10 @@ function OfferingView() {
     const allowanceLoading = !!account && amountWei > 0n && commitReason === "" && needs === undefined;
     const commitDisabled = amountWei === 0n || commitReason !== "" || allowanceLoading;
     const issuer = isIssuerWallet(account, o.creator);
+    // W-T77: the button's kind, chosen before the guard's reasons
+    const gate = commitGate({account, wrongChain: !!account && chainId !== giwaSepolia.id, verified});
+    const noGas = ethBalance === 0n;
+    const whyRefund = refundReason(o);
     // W-T75: the step and the "what to do now" line, from the values read above
     const guide: Guide = offeringGuide({
         settled: o.settled,
@@ -227,6 +237,8 @@ function OfferingView() {
                             </span>
                             {statusBadge}
                         </div>
+                        {/* W-T77: why the offering is in refunds (the terms may say "sold part only") */}
+                        {whyRefund && <p className="m-0 mt-2 text-[13px] text-hanji-100">{copy.refund.reason[whyRefund]}</p>}
                     </div>
                 </div>
                 {live ? (
@@ -304,7 +316,7 @@ function OfferingView() {
                                 {/* W-T63: quick amounts from the limits already read */}
                                 <div className="grid grid-cols-2 gap-2 mb-2">
                                     {([[copy.offering.quickMin, quick.min], [copy.offering.quickUpTo, quick.upTo]] as const).map(([label, value]) => (
-                                        <button key={label} type="button" disabled={value === null}
+                                        <button key={label} type="button" disabled={value === null || (!account && label === copy.offering.quickUpTo)}
                                             onClick={() => value !== null && setAmount(formatUnits(value, 18))}
                                             className="num min-h-[44px] px-1 rounded-[8px] border border-ink-700 text-[13px] text-hanji-100 whitespace-nowrap hover:border-brass-600 disabled:opacity-40 disabled:cursor-not-allowed disabled:hover:border-ink-700">
                                             {label}
@@ -314,12 +326,33 @@ function OfferingView() {
                                 <div className="text-[12px] text-hanji-400 mb-4">
                                     ≈ <span className="num">{o.price > 0n ? fmt((amountWei * 10n ** 18n) / o.price) : "0"}</span>{copy.offering.unit}
                                 </div>
-                                <TxButton className="w-full" disabled={commitDisabled} action={commit}>
-                                    {allowanceLoading ? copy.curve.cta.loading
-                                        : needs ? (myCommitted > 0n ? copy.offering.approveCommitMore : copy.offering.approveCommit)
-                                        : myCommitted > 0n ? copy.offering.commitMore : copy.offering.commitCta}
-                                </TxButton>
-                                {commitReason && <p className="text-[12px] text-brass-400 mt-2 mb-0">{commitReason}</p>}
+                                {gate === "connect" ? (
+                                    <PrimaryBtn className="w-full" onClick={wc.connectWallet} disabled={wc.isPending}>{copy.connect}</PrimaryBtn>
+                                ) : gate === "switch" ? (
+                                    <PrimaryBtn className="w-full" onClick={switchToGiwa}>{copy.wrongChain}</PrimaryBtn>
+                                ) : gate === "verify" ? (
+                                    <>
+                                        <TxButton className="w-full" disabled={noGas} action={(run) =>
+                                            run(copy.onboarding.verifyTxLabel, () =>
+                                                writeContractAsync({address: ADDR_L1.mockDojang, abi: MockDojangV3Abi, functionName: "selfVerify", chainId: giwaSepolia.id}))
+                                        }>{copy.offering.verifyCta}</TxButton>
+                                        {noGas && (
+                                            <p className="text-[12px] text-brass-400 mt-2 mb-0">
+                                                {copy.onboarding.needGas}{" "}
+                                                <a href={copy.onboarding.gasFaucetUrl} target="_blank" rel="noreferrer">{copy.onboarding.gasFaucet}</a>
+                                            </p>
+                                        )}
+                                    </>
+                                ) : (
+                                    <>
+                                        <TxButton className="w-full" disabled={commitDisabled} action={commit}>
+                                            {allowanceLoading ? copy.curve.cta.loading
+                                                : needs ? (myCommitted > 0n ? copy.offering.approveCommitMore : copy.offering.approveCommit)
+                                                : myCommitted > 0n ? copy.offering.commitMore : copy.offering.commitCta}
+                                        </TxButton>
+                                        {commitReason && <p className="text-[12px] text-brass-400 mt-2 mb-0">{commitReason}</p>}
+                                    </>
+                                )}
                                 </>)}
 
                                 {myCommitted > 0n && (
@@ -373,6 +406,8 @@ function OfferingView() {
                     </section>
                 </div>
             </div>
+            {wc.choices && <WalletPicker choices={wc.choices} onChoose={wc.choose} onClose={wc.closePicker} />}
+            {wc.openInApp && <OpenInWalletApp onClose={wc.closeOpenInApp} />}
         </div>
     );
 }

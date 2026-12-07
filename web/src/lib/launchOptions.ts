@@ -4,6 +4,8 @@
 // The form asks for SUBMIT_MARGIN_SEC more than the minimum, so a transaction that lands a little
 // late still passes the factory's check.
 
+import {utcOffsetLabel} from "./format";
+
 export type StartMode = "now" | "scheduled";
 
 /** Quick picks for a scheduled start (seconds from now): 30 min, 1 h, 24 h. */
@@ -22,6 +24,10 @@ export function checkStart(startSec: number | null, nowSec: number, minDelay: nu
     if (startSec > nowSec + maxDelay) return {ok: false, reason: "tooLate"};
     return {ok: true};
 }
+
+/** W-T77: the earliest value the datetime-local input offers: what checkStart accepts
+ *  (now + minDelay + SUBMIT_MARGIN_SEC), rounded up to a whole minute (the input has no seconds). */
+export const minStartInputSec = (nowSec: number, minDelay: number) => Math.ceil((nowSec + minDelay + SUBMIT_MARGIN_SEC) / 60) * 60;
 
 /** Whole minutes the earliest allowed pick lies ahead (shown in the "too soon" reason). */
 export const earliestMinutes = (minDelay: number) => Math.ceil((minDelay + SUBMIT_MARGIN_SEC) / 60);
@@ -50,18 +56,12 @@ export function toLocalInput(sec: number): string {
     return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}T${p(d.getHours())}:${p(d.getMinutes())}`;
 }
 
-/** "UTC+9", "UTC-3:30", "UTC" for the viewer's offset at `sec`. */
-export function utcOffsetLabel(sec: number): string {
-    const off = -new Date(sec * 1000).getTimezoneOffset();
-    if (off === 0) return "UTC";
-    const sign = off > 0 ? "+" : "-";
-    const a = Math.abs(off);
-    const h = Math.floor(a / 60);
-    const m = a % 60;
-    return `UTC${sign}${h}${m ? `:${String(m).padStart(2, "0")}` : ""}`;
-}
+// W-T77: utcOffsetLabel lives in lib/format (fmtWhen uses it); re-exported for the create form.
+export {utcOffsetLabel};
 
-/** "11월 21일 오후 9:00" / "Nov 21, 9:00 PM" in the viewer's time zone. */
-export function startLabel(sec: number | bigint, locale: string): string {
-    return new Date(Number(sec) * 1000).toLocaleString(locale, {month: locale.startsWith("ko") ? "long" : "short", day: "numeric", hour: "numeric", minute: "2-digit"});
+/** "11월 21일 오후 9:00" / "Nov 21, 9:00 PM" in the viewer's time zone; `withZone` (W-T77) adds
+ *  the offset, "11월 21일 오후 9:00 (UTC+9)". */
+export function startLabel(sec: number | bigint, locale: string, withZone = false): string {
+    const s = new Date(Number(sec) * 1000).toLocaleString(locale, {month: locale.startsWith("ko") ? "long" : "short", day: "numeric", hour: "numeric", minute: "2-digit"});
+    return withZone ? `${s} (${utcOffsetLabel(Number(sec))})` : s;
 }

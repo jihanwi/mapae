@@ -1,5 +1,5 @@
 import {describe, expect, it} from "vitest";
-import {offeringSections, quickCommits} from "./offeringList";
+import {offeringSections, pctText, quickCommits} from "./offeringList";
 
 const NOW = 1_800_000_000_000;
 const sec = (s: number) => BigInt(Math.floor(NOW / 1000) + s);
@@ -18,15 +18,45 @@ describe("offeringSections", () => {
         expect(ids(s.open)).toEqual(["frozen", "mid", "far"]);
         expect(s.closed).toEqual([]);
     });
-    it("closed only, latest deadline first", () => {
+    it("closed only: settled, then awaiting settle, then in refunds (W-T77)", () => {
         const s = offeringSections([o("old", {settled: true, deadline: sec(-90_000)}), o("ended", {deadline: sec(-60)}), o("ref", {refunding: true, deadline: sec(-5000)})], NOW);
         expect(s.open).toEqual([]);
-        expect(ids(s.closed)).toEqual(["ended", "ref", "old"]);
+        expect(ids(s.closed)).toEqual(["old", "ended", "ref"]);
     });
-    it("mixed: refund state by phase 4 alone is closed too", () => {
+    it("mixed: refund state by phase 4 alone is closed too, after the settled one", () => {
         const s = offeringSections([o("live", {}), o("p4", {phase: 4}), o("set", {settled: true, deadline: sec(-10)})], NOW);
         expect(ids(s.open)).toEqual(["live"]);
-        expect(ids(s.closed)).toEqual(["p4", "set"]);
+        expect(ids(s.closed)).toEqual(["set", "p4"]);
+    });
+    it("W-T77: two in refunds, two settled, one awaiting settle: by group, latest deadline first inside a group", () => {
+        const s = offeringSections([
+            o("refNew", {refunding: true, phase: 4, deadline: sec(-1000)}),
+            o("setOld", {settled: true, phase: 3, deadline: sec(-500_000)}),
+            o("refOld", {refunding: true, phase: 4, deadline: sec(-300_000)}),
+            o("wait", {deadline: sec(-2000)}),
+            o("setNew", {settled: true, phase: 3, deadline: sec(-400_000)}),
+        ], NOW);
+        expect(s.open).toEqual([]);
+        expect(ids(s.closed)).toEqual(["setNew", "setOld", "wait", "refNew", "refOld"]);
+    });
+});
+
+describe("pctText (W-T77)", () => {
+    const E = 10n ** 18n;
+    it("no commitment is 0%; below 1% one decimal; from 1% a whole number", () => {
+        expect(pctText(0n, 5_000_000n * E)).toBe("0%");
+        expect(pctText(5_000n * E, 5_000_000n * E)).toBe("0.1%");
+        expect(pctText(49_999n * E, 5_000_000n * E)).toBe("0.9%");
+        expect(pctText(50_000n * E, 5_000_000n * E)).toBe("1%");
+        expect(pctText(2_499_999n * E, 5_000_000n * E)).toBe("49%");
+        expect(pctText(5_000_000n * E, 5_000_000n * E)).toBe("100%");
+        expect(pctText(6_000_000n * E, 5_000_000n * E)).toBe("120%");
+    });
+    it("a commitment too small for one decimal never reads as zero", () => {
+        expect(pctText(1_000n * E, 5_000_000n * E)).toBe("<0.1%");
+    });
+    it("no target: 0%", () => {
+        expect(pctText(1n, 0n)).toBe("0%");
     });
 });
 

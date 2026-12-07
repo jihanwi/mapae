@@ -81,7 +81,7 @@ export function ChainTerms({o}: {o: OfferingInfo}) {
     const n = (x: unknown) => (x === undefined ? undefined : Number(x));
     const cBps = n(v.cBps), creatorBps = n(v.creatorTokenBps);
     const alloc = cBps !== undefined && creatorBps !== undefined ? allocationOf(o.qSale, {fBps: o.fBps, creatorTokenBps: creatorBps, cBps}) : undefined;
-    const end = fmtWhen(Number(o.deadline) * 1000, copy.locale);
+    const end = fmtWhen(Number(o.deadline) * 1000, copy.locale, false, true);
     const t = copy.terms;
     const royalty = n(v.swapRoyaltyBps), burn = n(v.swapBurnBps);
 
