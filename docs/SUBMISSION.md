@@ -12,11 +12,13 @@
 | 컨트랙트 | 주소 |
 |---|---|
 | CurveFactory (v3.6) | [`0xC872B81fBFE7853531970F1aFBC1ab6b47078Cc5`](https://sepolia-explorer.giwa.io/address/0xC872B81fBFE7853531970F1aFBC1ab6b47078Cc5) |
-| MapaeFactory (v3.4-L1) | [`0x3D3aD542A0953797B5537f19d6aEc84C8b6FC227`](https://sepolia-explorer.giwa.io/address/0x3D3aD542A0953797B5537f19d6aEc84C8b6FC227) |
+| MapaeFactory (v3.5-L1) | [`0x8af44eC05162b1aa2367AC0C26eF11Fa22cD5F98`](https://sepolia-explorer.giwa.io/address/0x8af44eC05162b1aa2367AC0C26eF11Fa22cD5F98) |
 | FeeRouter (v3.3-L1) | [`0xC8EF125aa945aF92144ECadc39CeE1a0b7415a70`](https://sepolia-explorer.giwa.io/address/0xC8EF125aa945aF92144ECadc39CeE1a0b7415a70) |
 | DojangAnyOf | [`0x87326FbbF76e724bA2bA954dAc04c3B939999f84`](https://sepolia-explorer.giwa.io/address/0x87326FbbF76e724bA2bA954dAc04c3B939999f84) |
 
 모두 Blockscout에서 소스가 검증돼 있습니다. 전체 배포 기록은 [`docs/DEPLOYMENTS.md`](DEPLOYMENTS.md)에 있습니다.
+
+MapaeFactory는 제출 뒤인 2026-12-08에 v3.5-L1로 바뀌었습니다. 보안 패치 두 가지(배정 받기의 지갑별 상한 확인, 추첨 seed의 온체인 고정)를 넣은 배포이고, 새 공모는 이 팩토리에서 열립니다. 제출 당시 팩토리 v3.4-L1([`0x3D3aD542A0953797B5537f19d6aEc84C8b6FC227`](https://sepolia-explorer.giwa.io/address/0x3D3aD542A0953797B5537f19d6aEc84C8b6FC227))과 그 전 팩토리에서 열린 공모는 그대로 남아 있고 앱에도 계속 보입니다.
 
 ---
 
