@@ -8,6 +8,7 @@
 // - Logs are tied to curves at read time (lib/activity resolve) against the current useCurves list,
 //   so a trade in the same tx that creates a curve is not lost while the list catches up.
 // - Failures are exposed as `error`; there is no fallback data. The curve list never depends on it.
+//   One exception: getLogs answering "range beyond head" is retried on the next poll (W-T82).
 import {createContext, createElement, ReactNode, useContext, useEffect, useMemo, useRef, useState} from "react";
 import {Hex, numberToHex} from "viem";
 import {usePublicClient} from "wagmi";
@@ -23,6 +24,7 @@ import {
     Entry,
     INITIAL_SPAN,
     interpolateTs,
+    isHeadBehindError,
     mergeEntries,
     RawLog,
     resolve,
@@ -109,7 +111,17 @@ export function ActivityProvider({enabled, children}: {enabled: boolean; childre
                 if (!stopped) setRaw((r) => ({...r, latest, error: null}));
                 return;
             }
-            const logs = await getLogs(seen + 1n, head.number);
+            let logs: RpcLog[];
+            try {
+                logs = await getLogs(seen + 1n, head.number);
+            } catch (e) {
+                // "latest" came from a backend one block ahead of the one that served getLogs
+                // (W-T82). Nothing is lost: lastSeen stays, so the next poll asks for the same
+                // range again. Every other failure keeps the error path in tick().
+                if (!isHeadBehindError(e)) throw e;
+                console.warn("activity poll: rpc head behind, retrying", e);
+                return;
+            }
             if (stopped) return;
             lastSeen.current = head.number;
             const incoming = decodeActivityLogs(logs.map(toRaw));
