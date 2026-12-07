@@ -366,10 +366,12 @@ function OfferingView() {
                                         {frozen ? (
                                             <SecondaryBtn className="w-full" disabled>{copy.offering.cancelLocked}</SecondaryBtn>
                                         ) : (
-                                            <TxButton variant="secondary" className="w-full" action={(run) =>
+                                            // keyed by the amount: a changed commitment starts from the first step
+                                            // again; a freeze unmounts it (the branch above)
+                                            <CancelAll key={String(myCommitted)} amount={myCommitted} action={(run) =>
                                                 run(copy.offering.cancelCta, () =>
                                                     writeContractAsync({address: o.address, abi: OfferingL1Abi, functionName: "cancel", args: [myCommitted], chainId: giwaSepolia.id}))
-                                            }>{copy.offering.cancelAll}</TxButton>
+                                            } />
                                         )}
                                     </div>
                                 )}
@@ -545,4 +547,21 @@ function VestingNote({vesting}: {vesting: `0x${string}` | undefined}) {
     const [start, duration, cliff] = (reads.data?.map((x) => (x.status === "success" ? x.result : undefined)) ?? []) as [bigint?, bigint?, bigint?];
     if (start === undefined || duration === undefined || cliff === undefined) return null;
     return <p className="m-0">{copy.offering.aboutVesting(spanText(duration, copy), cliff > start ? spanText(cliff - start, copy) : null)}</p>;
+}
+
+/** "Cancel all" in two steps (W-T82): the first click only asks, the second sends cancel(amount).
+ *  Inline, no window.confirm. */
+function CancelAll({amount, action}: {amount: bigint; action: (run: RunFn) => Promise<unknown>}) {
+    const copy = useCopy();
+    const [asking, setAsking] = useState(false);
+    if (!asking) return <SecondaryBtn className="w-full" onClick={() => setAsking(true)}>{copy.offering.cancelAll}</SecondaryBtn>;
+    return (
+        <div>
+            <p className="m-0 mb-3 text-[13px] text-hanji-100">{copy.offering.cancelConfirm(fmt(amount, 0))}</p>
+            <div className="grid grid-cols-2 gap-2">
+                <TxButton variant="secondary" className="w-full" action={action}>{copy.offering.cancelConfirmCta}</TxButton>
+                <SecondaryBtn className="w-full" onClick={() => setAsking(false)}>{copy.offering.cancelKeep}</SecondaryBtn>
+            </div>
+        </div>
+    );
 }
