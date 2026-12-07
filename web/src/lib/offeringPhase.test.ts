@@ -68,10 +68,18 @@ describe("refund copy and error table (W-T38)", async () => {
 });
 
 describe("v3.4-L1: closing an offering nobody committed to", () => {
+    const V35 = "0x8af44eC05162b1aa2367AC0C26eF11Fa22cD5F98";
     const V34 = "0x3D3aD542A0953797B5537f19d6aEc84C8b6FC227";
     const V33 = "0x3b1D679d6CFA5f2e92832aFfBf516319204D767f";
     const V32 = "0xa9CA0C10Cd6B6398679B578DCE192cb4cAA5bc71";
     const empty = {...base, totalCommitted: 0n, myCommitted: 0n};
+    it("W-T79: offerings of the v3.5-L1 factory may close with zero commitments too (versionNum >= v3.4-L1)", () => {
+        expect(allowsZeroCommitClose(V35)).toBe(true);
+        expect(allowsZeroCommitClose(V35.toLowerCase())).toBe(true);
+        expect(allowsZeroCommitClose(V34)).toBe(true);
+        expect(allowsZeroCommitClose(V33)).toBe(false);
+        expect(allowsZeroCommitClose(V32)).toBe(false);
+    });
     it("only offerings of the v3.4-L1 factory (or later) may close with zero commitments", () => {
         expect(allowsZeroCommitClose(V34)).toBe(true);
         expect(allowsZeroCommitClose(V34.toLowerCase())).toBe(true);

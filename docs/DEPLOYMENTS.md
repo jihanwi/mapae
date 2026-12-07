@@ -30,6 +30,26 @@
 | CurveFactory (v3.5) | [`0x741E929C7B7c480d04774cBDB5e47A590f626783`](https://sepolia-explorer.giwa.io/address/0x741E929C7B7c480d04774cBDB5e47A590f626783) | priorityWindow 600, priorityMaxHoldingBps 200. v3.6 이후로는 새 커브를 열지 않는다 |
 | CurveFactory (v3.2) | [`0x9b8155C39cdB912557d8588157fC11e8D989e652`](https://sepolia-explorer.giwa.io/address/0x9b8155C39cdB912557d8588157fC11e8D989e652) | 이전 팩토리(`previousCurveFactory`) |
 
+## v3.5-L1 배포 (제출 후 보안 패치: claim 지갑별 상한, 추첨 seed 온체인 고정), 2026-12-08 완료
+
+- 바뀐 것: audit C1, `Offering.claim`이 지갑별 상한을 강제한다. 응모하지 않은 주소는 `NothingToClaim`, 리프가 자기 응모금과 맞지
+  않으면 `LeafMismatch`. 루트가 잘못돼도 각 지갑은 자기 응모금 범위 안에서만 받는다. audit C3, 추첨 seed를 온체인에서 고정한다.
+  마감 뒤 누구나 `Offering.lockSeed`, 2블록 뒤 누구나 `Offering.revealSeed`, `settle`은 그 값이 아니면 `SeedMismatch`. 운영자는
+  seed를 고를 수 없다. 그 밖의 생성 규칙(Guide, 진행 중 공모 상한, ProceedsBand)은 v3.4-L1과 같다.
+- 배포 절차: [`docs/DEPLOY_V3_5_L1.md`](DEPLOY_V3_5_L1.md). 주소 기록: [`deployments/giwa-sepolia-v3_5_l1.json`](../deployments/giwa-sepolia-v3_5_l1.json)
+- 배포 블록 `43316028` · 배포 tx [`0xa5505139…`](https://sepolia-explorer.giwa.io/tx/0xa550513926a87de46eec294365a60aec86213ec68366cd3833d750fe24bd5563) · 배포자, owner, platformOwner
+  [`0x67a29AE83f3320C5E9b81D8a1531dE8FcCBED00C`](https://sepolia-explorer.giwa.io/address/0x67a29AE83f3320C5E9b81D8a1531dE8FcCBED00C) · settler 테스트 지갑
+  [`0x45D52d167d22970f69dCd127dFc38D875A29EFb0`](https://sepolia-explorer.giwa.io/address/0x45D52d167d22970f69dCd127dFc38D875A29EFb0) (v3.4-L1과 같다)
+- MapaeFactory, OfferingDeployer, StackDeployer Blockscout 소스 검증 완료. FeeRouter(v3.3-L1), ProceedsLockDeployer, BuybackVault는 재사용.
+
+| 컨트랙트 | 주소 | 비고 |
+|---|---|---|
+| MapaeFactory (v3.5-L1) | [`0x8af44eC05162b1aa2367AC0C26eF11Fa22cD5F98`](https://sepolia-explorer.giwa.io/address/0x8af44eC05162b1aa2367AC0C26eF11Fa22cD5F98) | 신규. 웹이 새 공모를 여는 팩토리 |
+| OfferingDeployer | [`0xB3FE3d35A94eDCdB0dDB418247997af74805d8B7`](https://sepolia-explorer.giwa.io/address/0xB3FE3d35A94eDCdB0dDB418247997af74805d8B7) | 신규 |
+| StackDeployer | [`0xb8765e385121e0e85A69530Ac337c6207BE6c8ae`](https://sepolia-explorer.giwa.io/address/0xb8765e385121e0e85A69530Ac337c6207BE6c8ae) | 신규 |
+| FeeRouter (v3.3-L1), ProceedsLockDeployer, BuybackVault | v3.4-L1과 같은 주소 | 재사용 |
+| MapaeFactory (v3.4-L1) | [`0x3D3aD542A0953797B5537f19d6aEc84C8b6FC227`](https://sepolia-explorer.giwa.io/address/0x3D3aD542A0953797B5537f19d6aEc84C8b6FC227) | 이전 팩토리(`previousMapaeFactory`). 그 공모들은 v3.4-L1 규칙 그대로 |
+
 ## v3.4-L1 배포 (정산 전용 주소, 응모 0 공모 닫기, 진행 중 공모만 세기), 2026-11-17 완료
 
 - 바뀐 것: 운영 지갑 말고도 정산만 할 수 있는 settler를 둔다(`Offering._checkSettleAuthority`, 그 밖에는 `NotSettleAuthority`). 응모가 한 건도
@@ -42,7 +62,7 @@
 
 | 컨트랙트 | 주소 | 비고 |
 |---|---|---|
-| MapaeFactory (v3.4-L1) | [`0x3D3aD542A0953797B5537f19d6aEc84C8b6FC227`](https://sepolia-explorer.giwa.io/address/0x3D3aD542A0953797B5537f19d6aEc84C8b6FC227) | 신규. 웹이 새 공모를 여는 팩토리 |
+| MapaeFactory (v3.4-L1) | [`0x3D3aD542A0953797B5537f19d6aEc84C8b6FC227`](https://sepolia-explorer.giwa.io/address/0x3D3aD542A0953797B5537f19d6aEc84C8b6FC227) | 신규. v3.5-L1 전까지 웹이 새 공모를 열던 팩토리 |
 | OfferingDeployer | [`0xB60e73b26D6e284A4d63528e12481087524B2feF`](https://sepolia-explorer.giwa.io/address/0xB60e73b26D6e284A4d63528e12481087524B2feF) | 신규 |
 | StackDeployer | [`0x12c2eA46E3A7ba6FbEde97f706B184B9F78b6941`](https://sepolia-explorer.giwa.io/address/0x12c2eA46E3A7ba6FbEde97f706B184B9F78b6941) | 신규 |
 | FeeRouter (v3.3-L1), ProceedsLockDeployer, BuybackVault | v3.3-L1과 같은 주소 | 재사용 |

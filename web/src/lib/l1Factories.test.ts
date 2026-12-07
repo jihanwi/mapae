@@ -10,20 +10,22 @@ const SOLB = "0xa090331E8DC8E9bcd0dA81D990c07Bcf71D9CB86";
 const FRESH = "0x00000000000000000000000000000000000000f1";
 
 const V34: L1Factory = {version: "v3.4-L1", mapaeFactory: "0x3D3aD542A0953797B5537f19d6aEc84C8b6FC227", feeRouter: "0xC8EF125aa945aF92144ECadc39CeE1a0b7415a70", deployBlock: 41_566_745n};
+const V35: L1Factory = {version: "v3.5-L1", mapaeFactory: "0x8af44eC05162b1aa2367AC0C26eF11Fa22cD5F98", feeRouter: "0xC8EF125aa945aF92144ECadc39CeE1a0b7415a70", deployBlock: 43_316_028n};
 
-describe("L1 factories from codegen (W-T40, v3.4-L1)", () => {
-    it("three deployments, current (v3.4-L1) first, ADDR_L1 is the current one", () => {
-        expect(L1_FACTORIES).toHaveLength(3);
-        expect(L1_FACTORIES.map((f) => f.version)).toEqual(["v3.4-L1", "v3.3-L1", "v3.2-L1"]);
+describe("L1 factories from codegen (W-T40, v3.5-L1)", () => {
+    it("four deployments, current (v3.5-L1) first, ADDR_L1 is the current one", () => {
+        expect(L1_FACTORIES).toHaveLength(4);
+        expect(L1_FACTORIES.map((f) => f.version)).toEqual(["v3.5-L1", "v3.4-L1", "v3.3-L1", "v3.2-L1"]);
         expect(L1_FACTORIES.map((f) => [f.mapaeFactory, f.feeRouter, f.deployBlock])).toEqual([
+            [V35.mapaeFactory, V35.feeRouter, V35.deployBlock],
             [V34.mapaeFactory, V34.feeRouter, V34.deployBlock],
             [NEW.mapaeFactory, NEW.feeRouter, NEW.deployBlock],
             [OLD.mapaeFactory, OLD.feeRouter, OLD.deployBlock],
         ]);
-        expect(ADDR_L1.version).toBe("v3.4-L1");
-        expect(ADDR_L1.mapaeFactory).toBe(V34.mapaeFactory);
-        expect(ADDR_L1.feeRouter).toBe(V34.feeRouter);
-        expect(ADDR_L1.deployBlock).toBe(41_566_745n);
+        expect(ADDR_L1.version).toBe("v3.5-L1");
+        expect(ADDR_L1.mapaeFactory).toBe(V35.mapaeFactory);
+        expect(ADDR_L1.feeRouter).toBe(V35.feeRouter);
+        expect(ADDR_L1.deployBlock).toBe(43_316_028n);
         expect(ADDR_L1.firstBlock).toBe(41_489_012n);
     });
 });
