@@ -74,4 +74,22 @@ describe("quickCommits", () => {
     it("no wallet limit: min only", () => {
         expect(quickCommits(10_000n * E, 0n, 0n)).toEqual({min: 10_000n * E, upTo: null});
     });
+    it("W-T82: balance below what is left caps 'up to limit' at the balance", () => {
+        expect(quickCommits(1_000n * E, 1_500_000n * E, 0n, 100_000n * E)).toEqual({min: 1_000n * E, upTo: 100_000n * E});
+    });
+    it("W-T82: balance above what is left keeps what is left", () => {
+        expect(quickCommits(10_000n * E, 5_000_000n * E, 1_000_000n * E, 9_000_000n * E)).toEqual({min: 10_000n * E, upTo: 4_000_000n * E});
+    });
+    it("W-T82: zero balance turns 'up to limit' off, min stays", () => {
+        expect(quickCommits(10_000n * E, 5_000_000n * E, 0n, 0n)).toEqual({min: 10_000n * E, upTo: null});
+    });
+    it("W-T82: balance unknown keeps what is left", () => {
+        expect(quickCommits(10_000n * E, 5_000_000n * E, 1_000_000n * E, undefined)).toEqual({min: 10_000n * E, upTo: 4_000_000n * E});
+    });
+    it("W-T82: min is still offered when the balance is below it", () => {
+        expect(quickCommits(10_000n * E, 5_000_000n * E, 0n, 500n * E)).toEqual({min: 10_000n * E, upTo: 500n * E});
+    });
+    it("W-T82: no wallet limit stays off whatever the balance", () => {
+        expect(quickCommits(10_000n * E, 0n, 0n, 100_000n * E)).toEqual({min: 10_000n * E, upTo: null});
+    });
 });

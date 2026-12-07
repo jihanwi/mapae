@@ -71,7 +71,7 @@ function OfferingView() {
     const {offerings, isLoading, isError, refetch} = useOfferings();
     const o = offerings.find((x) => x.address.toLowerCase() === addr?.toLowerCase());
     const {address: account, chainId} = useAccount();
-    const {krwBalance, verified, ethBalance} = useOnboarding();
+    const {krwBalance, verified, ethBalance, ready: walletReady} = useOnboarding();
     // W-T77: the commit panel connects, switches the chain and verifies in place
     const wc = useWalletConnect();
     const {switchToGiwa} = useSwitchToGiwa();
@@ -203,7 +203,9 @@ function OfferingView() {
         }
     };
 
-    const quick = quickCommits(minC, wl, myCommitted);
+    // krwBalance reads 0 while not connected or still loading: only a balance that was really
+    // read caps "Up to limit" (W-T82)
+    const quick = quickCommits(minC, wl, myCommitted, account && walletReady ? krwBalance : undefined);
     const statusBadge = o.settled ? <Badge kind="neutral">{copy.badge.settled}</Badge>
         : o.refunding ? <Badge kind="neutral">{copy.badge.refunding}</Badge>
         : ended ? <Badge kind="neutral">{copy.badge.ended}</Badge>
