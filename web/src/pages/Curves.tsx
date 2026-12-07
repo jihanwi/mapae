@@ -353,7 +353,7 @@ function HomeIntro() {
             </div>
             {/* W-T78: only with VITE_FEATURE_TRY_GUIDE=1 */}
             {openGuide && (
-                <button onClick={openGuide} className="mt-3 inline-flex items-center min-h-[44px] text-[14px] text-hanji-400 hover:text-hanji-100 underline underline-offset-4">
+                <button onClick={() => openGuide()} className="mt-3 inline-flex items-center min-h-[44px] text-[14px] text-hanji-400 hover:text-hanji-100 underline underline-offset-4">
                     {tr.tryGuide.homeLink}
                 </button>
             )}
