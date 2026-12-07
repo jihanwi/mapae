@@ -290,20 +290,20 @@ function recorder(answer: (q: string, p: unknown[]) => unknown[] = () => []) {
     return {sql, qs};
 }
 
-describe("L1 cursor row 134 (v3.4-L1 switch, the W-T40 way)", () => {
-    it("row 134 continues; without it, row 133's position or the v3.4-L1 deployment block, whichever is earlier", async () => {
-        expect(L1_INDEXER_STATE_ID).toBe(134);
-        expect(L1_PREV_STATE_ID).toBe(133);
-        expect(l1Resume(41_580_000n, 41_590_000n, 41_566_745n)).toBe(41_580_000n);
-        // row 133 already past the new factory: start at its deployment (no OfferingCreated missed)
-        expect(l1Resume(null, 41_590_000n, 41_566_745n)).toBe(41_566_745n);
-        // row 133 behind it: continue from row 133 (no block of any factory skipped)
-        expect(l1Resume(null, 41_560_000n, 41_566_745n)).toBe(41_560_000n);
+describe("L1 cursor row 135 (v3.5-L1 switch, the W-T40 way)", () => {
+    it("row 135 continues; without it, row 134's position or the v3.5-L1 deployment block, whichever is earlier", async () => {
+        expect(L1_INDEXER_STATE_ID).toBe(135);
+        expect(L1_PREV_STATE_ID).toBe(134);
+        expect(l1Resume(43_320_000n, 43_330_000n, 43_316_028n)).toBe(43_320_000n);
+        // row 134 already past the new factory: start at its deployment (no OfferingCreated missed)
+        expect(l1Resume(null, 43_330_000n, 43_316_028n)).toBe(43_316_028n);
+        // row 134 behind it: continue from row 134 (no block of any factory skipped)
+        expect(l1Resume(null, 43_300_000n, 43_316_028n)).toBe(43_300_000n);
         // empty database: the indexer starts at the oldest L1 deployment
-        expect(l1Resume(null, null, 41_566_745n)).toBeNull();
+        expect(l1Resume(null, null, 43_316_028n)).toBeNull();
         expect(l1IndexStart()).toBe(41_489_012n);
-        const {sql} = recorder(() => [{id: 133, n: "41590000"}]);
-        expect(await readNextBlockL1(sql)).toBe(41_566_745n);
+        const {sql} = recorder(() => [{id: 134, n: "43330000"}]);
+        expect(await readNextBlockL1(sql)).toBe(43_316_028n);
         const empty = recorder(() => []);
         expect(await readNextBlockL1(empty.sql)).toBeNull();
     });
@@ -326,8 +326,8 @@ describe("L1 cursor row 134 (v3.4-L1 switch, the W-T40 way)", () => {
 describe("db: L1 tables and cursor", () => {
     it("own cursor row, never the L0 row", async () => {
         expect(L1_INDEXER_STATE_ID).not.toBe(INDEXER_STATE_ID);
-        const {sql, qs} = recorder(() => [{id: 134, n: "41570000"}, {id: 133, n: "41569000"}]);
-        expect(await readNextBlockL1(sql)).toBe(41_570_000n);
+        const {sql, qs} = recorder(() => [{id: 135, n: "43320000"}, {id: 134, n: "43319000"}]);
+        expect(await readNextBlockL1(sql)).toBe(43_320_000n);
         expect(qs[0].p).toEqual([[L1_INDEXER_STATE_ID, L1_PREV_STATE_ID]]);
         const w = recorder();
         await writeRangeL1(w.sql, {offerings: [], settlements: [], events: [], swaps: [], nextBlock: 5n, indexedTs: 9});

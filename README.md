@@ -41,6 +41,8 @@ GIWA has Dojang, an onchain attestation that a verified person is behind a walle
 | Target missed: either a full refund or only the sold amount is issued. A refund takes two steps: `enableRefunds`, then `refund`. | `IOffering.RefundMode` (`AllOrNothing`, `Partial`); `Offering.settle` (`TargetNotReached` in `AllOrNothing`), `Offering.enableRefunds`, `Offering.refund` |
 | An offering nobody committed to can be closed by anyone after its deadline, in either refund mode (v3.4-L1). | `Offering.enableRefunds` |
 | One wallet can run one live offering per factory; only offerings that are neither settled nor refunding count. | `MapaeFactory._enforceLiveCap` |
+| A wallet can claim only what its own commitment covers, whatever the Merkle root says (v3.5-L1). | `Offering.claim` (`NothingToClaim`, `LeafMismatch`) |
+| The lottery seed is fixed on chain after the deadline; the operator cannot choose it (v3.5-L1). | `Offering.lockSeed`, `Offering.revealSeed` (`settle` rejects any other seed with `SeedMismatch`) |
 
 ## What the token page shows
 
@@ -76,14 +78,14 @@ L0, from [`deployments/giwa-sepolia-v3_2.json`](deployments/giwa-sepolia-v3_2.js
 | MockKRW | [`0x74eC9141afAd51F346BA5B841Ba93D573e8786fD`](https://sepolia-explorer.giwa.io/address/0x74eC9141afAd51F346BA5B841Ba93D573e8786fD) | testnet KRW stand-in (shared with L1) |
 | MembershipTokenDeployer | [`0x9F011858B85b93a73330B56319Dc76a6f3255279`](https://sepolia-explorer.giwa.io/address/0x9F011858B85b93a73330B56319Dc76a6f3255279) | linked library (shared with L1) |
 
-L1, from [`deployments/giwa-sepolia-v3_4_l1.json`](deployments/giwa-sepolia-v3_4_l1.json):
+L1, from [`deployments/giwa-sepolia-v3_5_l1.json`](deployments/giwa-sepolia-v3_5_l1.json):
 
 | Contract | Address | Role |
 |---|---|---|
-| MapaeFactory (v3.4-L1) | [`0x3D3aD542A0953797B5537f19d6aEc84C8b6FC227`](https://sepolia-explorer.giwa.io/address/0x3D3aD542A0953797B5537f19d6aEc84C8b6FC227) | fixed-price offerings |
+| MapaeFactory (v3.5-L1) | [`0x8af44eC05162b1aa2367AC0C26eF11Fa22cD5F98`](https://sepolia-explorer.giwa.io/address/0x8af44eC05162b1aa2367AC0C26eF11Fa22cD5F98) | fixed-price offerings |
 | FeeRouter | [`0xC8EF125aa945aF92144ECadc39CeE1a0b7415a70`](https://sepolia-explorer.giwa.io/address/0xC8EF125aa945aF92144ECadc39CeE1a0b7415a70) | L1 offering and pool fees |
-| OfferingDeployer | [`0xB60e73b26D6e284A4d63528e12481087524B2feF`](https://sepolia-explorer.giwa.io/address/0xB60e73b26D6e284A4d63528e12481087524B2feF) | created by the factory |
-| StackDeployer | [`0x12c2eA46E3A7ba6FbEde97f706B184B9F78b6941`](https://sepolia-explorer.giwa.io/address/0x12c2eA46E3A7ba6FbEde97f706B184B9F78b6941) | created by the factory |
+| OfferingDeployer | [`0xB3FE3d35A94eDCdB0dDB418247997af74805d8B7`](https://sepolia-explorer.giwa.io/address/0xB3FE3d35A94eDCdB0dDB418247997af74805d8B7) | created by the factory |
+| StackDeployer | [`0xb8765e385121e0e85A69530Ac337c6207BE6c8ae`](https://sepolia-explorer.giwa.io/address/0xb8765e385121e0e85A69530Ac337c6207BE6c8ae) | created by the factory |
 | ProceedsLockDeployer | [`0x755568f5BB314DD67c0ffB91Db491d1f63AA97C9`](https://sepolia-explorer.giwa.io/address/0x755568f5BB314DD67c0ffB91Db491d1f63AA97C9) | per-offering proceeds locks |
 | BuybackVault | [`0x3Ed11f7Bcc36B3603d51736652884800daa2f54c`](https://sepolia-explorer.giwa.io/address/0x3Ed11f7Bcc36B3603d51736652884800daa2f54c) | |
 
