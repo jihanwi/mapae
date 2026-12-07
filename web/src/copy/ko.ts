@@ -65,6 +65,24 @@ export const ko = {
         faucetTxLabel: "테스트 KRWs 받기",
         verifyTxLabel: "실명 인증 (데모)",
     },
+    // W-T78: the first-time guide (shown only with VITE_FEATURE_TRY_GUIDE=1)
+    tryGuide: {
+        title: "처음이라면 이 순서로 해 보세요",
+        close: "닫기",
+        navEntry: "처음이세요?",
+        homeLink: "처음이라면 체험 순서 보기",
+        walletTitle: "지갑 준비",
+        walletNote: "메타마스크 같은 브라우저 지갑을 설치해요",
+        walletInstall: "메타마스크 설치 ↗",
+        walletInstallUrl: "https://metamask.io/download/",
+        networkTitle: "지갑 연결과 네트워크",
+        networkNote: "지갑을 연결하고 네트워크를 GIWA Sepolia 테스트넷으로 맞춰요",
+        gasTitle: "가스용 테스트 ETH",
+        gasNote: "거래를 보낼 때마다 가스비로 GIWA Sepolia ETH가 조금 필요해요. 아래에서 테스트 ETH를 받아 주세요",
+        onboardTitle: "실명 인증(데모)과 테스트 KRWs",
+        onboardNote: "테스트넷 체험용 인증을 하고, 거래와 응모에 쓸 테스트 KRWs를 받아요",
+        footer: "테스트넷이라 ETH와 KRWs 모두 실제 가치가 없어요",
+    },
     home: {
         section: "진행 중인 공모",
         loading: "온체인에서 불러오는 중…",
@@ -1198,6 +1216,8 @@ export const ko = {
         /** W-T49: an English label on both languages */
         eyebrow: "WAITLIST",
         cta: "X로 줄 서기",
+        /** W-T78: the link to the app (shown only with VITE_FEATURE_WAITLIST_APP_LINK) */
+        appLink: "테스트넷에서 먼저 써 보기 ↗",
         position: (n: string) => `${n}번째로 줄 섰어요`,
         referrals: (k: number) => `내 링크로 줄 선 사람 ${k}명`,
         copyLink: "링크 복사",

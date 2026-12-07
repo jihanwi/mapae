@@ -14,6 +14,9 @@ import {redeemTabVisible} from "./lib/redeemTab";
 import {ToastRouteReset, useTx, useGlobalTxBusy} from "./components/tx";
 import {fmt, shortAddr} from "./lib/format";
 import {OnboardingProvider} from "./components/OnboardingModal";
+import {TryGuideProvider} from "./components/TryGuide";
+import {useTryGuide} from "./components/tryGuideContext";
+import {showTryGuideEntry} from "./lib/tryGuide";
 import {NicknameProvider, useNicknameModal} from "./components/NicknameModal";
 import {useNickname} from "./hooks/comments";
 import {ActivityProvider} from "./hooks/activity";
@@ -48,7 +51,8 @@ function Nav() {
     const wc = useWalletConnect();
     const {disconnect} = useDisconnect();
     const {switchToGiwa} = useSwitchToGiwa();
-    const {krwBalance, ethBalance} = useOnboarding(); // offering section (ADDR_L1) balances
+    const {krwBalance, ethBalance, verified, ready} = useOnboarding(); // offering section (ADDR_L1) balances
+    const openGuide = useTryGuide(); // null unless VITE_FEATURE_TRY_GUIDE=1
     // v3 screens show the v3 MockKRW balance (ADDR_V3); the two deployments are never mixed.
     const krwV3 = useReadContract({
         address: ADDR_V3.mockKRW,
@@ -129,6 +133,18 @@ function Nav() {
         </button>
     );
 
+    // W-T78: the entry to the first-time guide, left of the wallet button, until onboarding is done.
+    // Not connected: "?" below sm, the text from sm. Connected (wrong chain, or verification / KRWs
+    // open): the text from lg only, because below that the faucet, the nickname and the wallet chip
+    // already fill the row (estimated from the class widths: at 390px the row has 358px).
+    const guideBtn = openGuide && showTryGuideEntry({connected: isConnected, ready, verified, krw: krwBalance}) ? (
+        <button onClick={openGuide} aria-label={tr.tryGuide.homeLink}
+            className={`${isConnected ? "hidden lg:inline-flex" : "inline-flex"} flex-none items-center justify-center min-h-[44px] min-w-[32px] sm:px-1.5 text-[13px] text-hanji-400 hover:text-hanji-100 whitespace-nowrap`}>
+            <span className="hidden sm:inline">{tr.tryGuide.navEntry}</span>
+            <span aria-hidden="true" className="sm:hidden w-[26px] h-[26px] rounded-full border border-ink-700 grid place-items-center text-[14px]">?</span>
+        </button>
+    ) : null;
+
     return (
         <div className="border-b border-ink-700 sticky top-0 z-10" style={{background: "rgba(26,21,16,.94)", backdropFilter: "blur(8px)"}}>
             {/* 1줄: 로고 + (xl 이상 인라인 탭) + [faucet + 지갑] */}
@@ -149,6 +165,7 @@ function Nav() {
                     {faucetBtn}
                     {/* v3 only, sm and up (at 390px the comments section has the same "change" link) */}
                     {!legacy && isConnected && !wrongChain && <NicknameButton />}
+                    {guideBtn}
                     {wallet}
                 </div>
             </div>
@@ -228,6 +245,8 @@ export default function App() {
     return (
         <div className="min-h-[100dvh] bg-ink-950 text-hanji-100">
             <NicknameProvider>
+                {/* W-T78: around Nav too, so the header and useWalletConnect can open the guide */}
+                <TryGuideProvider>
                 <ToastRouteReset pathname={pathname} />
                 <Nav />
                 {/* offering section: ADDR_L1-based onboarding strip (W-T41: both languages) */}
@@ -239,6 +258,7 @@ export default function App() {
                         <Outlet />
                     </ActivityProvider>
                 </OnboardingProvider>
+                </TryGuideProvider>
             </NicknameProvider>
         </div>
     );
