@@ -24,6 +24,7 @@ import {allocationText} from "../components/ChainTerms";
 import {allocationBps} from "../lib/offeringMath";
 import {RunFn, TxButton} from "../components/tx";
 import {PrimaryBtn, SecondaryBtn, Skeleton} from "../components/ui";
+import {RELATED, showError} from "./offeringNewErrors";
 import {ChainBounds, checkCreate, createParams, CreateForm, DEFAULT_FORM, deadlineFor, derive, rangeHints, Values} from "../lib/createOffering";
 import {DisclosureDoc, docProblems, EMPTY_DOC, normalizeDoc} from "../../api/_lib/disclosure";
 import {fmt} from "../lib/format";
@@ -40,13 +41,7 @@ const CREATE_ABI = [
 const DRAFT_ID = "new";
 const inputCls = "w-full box-border bg-ink-900 border border-ink-700 rounded-input px-3.5 py-3 text-[15px] text-hanji-100 outline-none focus:border-brass-400";
 
-/** Fields whose change can raise another field's cross error (cliff vs length). */
-export const RELATED: Partial<Record<keyof CreateForm | "allocation", readonly (keyof CreateForm)[]>> = {
-    lockCliffValue: ["lockValue", "lockUnit", "lockCliffUnit"],
-    vestingCliffDays: ["vestingDays"],
-    minCommit: ["walletLimit"],
-    walletLimit: ["raiseTarget"],
-};
+export {RELATED};
 
 /** Factory bands, the FeeRouter L1 table and the name limit, in one multicall. */
 function useBounds(): {bounds: ChainBounds | null; failed: boolean} {
@@ -232,8 +227,14 @@ export default function OfferingNew() {
     };
     // W-T36: a cross check shows as soon as either field of the pair was touched (the error sits
     // on the cliff field, which the issuer may never edit when only the length changes)
-    const errOf = (k: keyof CreateForm | "allocation") =>
-        check && (showAll || k === "allocation" || [k, ...(RELATED[k] ?? [])].some((f) => touched.has(f))) ? check.errors[k] : undefined;
+    // An empty field that only qualifies through its pair keeps its range hint (showError).
+    const errOf = (k: keyof CreateForm | "allocation") => {
+        if (!check) return undefined;
+        const show =
+            k === "allocation" ||
+            showError({showAll, touchedSelf: touched.has(k), touchedRelated: (RELATED[k] ?? []).some((f) => touched.has(f)), empty: form[k] === ""});
+        return show ? check.errors[k] : undefined;
+    };
 
     if (!bounds) {
         return (
