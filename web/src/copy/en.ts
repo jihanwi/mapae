@@ -281,7 +281,7 @@ export const en = {
         symbolHint: "A–Z, 0–9 or Hangul, up to 10 bytes",
         hintRange: (lo: string, hi: string) => `Allowed: ${lo} to ${hi}`,
         hintWalletLimit: (loPct: string, hiPct: string, lo: string, hi: string) => `${loPct}% to ${hiPct}% of the target (${lo}–${hi} KRWs)`,
-        hintWalletLimitFirst: "Set the raise target first; the limit is a share of it.",
+        hintWalletLimitFirst: "Set the raise target first; the limit is a percentage of it.",
         hintAtMost: (v: string) => `Up to ${v}`,
         price: "Fixed price (KRWs per token)",
         raiseTarget: "Raise target (KRWs)",
