@@ -24,7 +24,7 @@ import {needsApproval, useApprovalStep} from "../hooks/approval";
 import {Badge, Eyebrow, Gauge, Icon, Medallion, NetError, PrimaryBtn, SecondaryBtn, Skeleton, TextSkeleton} from "../components/ui";
 import {ALLOC_README} from "../lib/allocationUrl";
 import {NumText} from "../components/NumText";
-import {quickCommits} from "../lib/offeringList";
+import {pctText, quickCommits} from "../lib/offeringList";
 import {RunFn, TxButton} from "../components/tx";
 import {countdown, fmt, sanitizeAmountInput} from "../lib/format";
 import {explorerAddr, giwaSepolia} from "../config/chain";
@@ -267,7 +267,7 @@ function OfferingView() {
                         <div className="flex items-baseline justify-between gap-3 flex-wrap">
                             <Eyebrow locale={copy.locale}>{o.settled || atClose ? copy.offering.progressEyebrowFinal : copy.offering.progressEyebrow}</Eyebrow>
                             <span className="num text-[15px] text-brass-400">
-                                {copy.offering.ofTarget(pctNum.toFixed(0))}{pctNum > 100 ? ` · ${copy.home.over}` : ""}
+                                {copy.offering.ofTarget(pctText(o.totalCommitted, o.raiseTarget).replace(/%$/, ""))}{pctNum > 100 ? ` · ${copy.home.over}` : ""}
                             </span>
                         </div>
                         <div className="mt-3 flex flex-wrap items-baseline gap-x-2">
