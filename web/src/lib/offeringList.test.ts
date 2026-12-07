@@ -89,6 +89,16 @@ describe("quickCommits", () => {
     it("W-T82: min is still offered when the balance is below it", () => {
         expect(quickCommits(10_000n * E, 5_000_000n * E, 0n, 500n * E)).toEqual({min: 10_000n * E, upTo: 500n * E});
     });
+    it("W-T82: a fractional balance used as the cap is floored to whole KRWs", () => {
+        const balance = 99_490n * E + 170_660_202_068_085_779n; // 99,490.17...
+        expect(quickCommits(1_000n * E, 1_500_000n * E, 0n, balance)).toEqual({min: 1_000n * E, upTo: 99_490n * E});
+    });
+    it("W-T82: a balance under 1 KRWs turns 'up to limit' off", () => {
+        expect(quickCommits(1_000n * E, 1_500_000n * E, 0n, E / 2n)).toEqual({min: 1_000n * E, upTo: null});
+    });
+    it("W-T82: what is left under the limit is not rounded when the balance is not the cap", () => {
+        expect(quickCommits(1_000n * E, 1_500_000n * E, E / 2n, 9_000_000n * E)).toEqual({min: 1_000n * E, upTo: 1_500_000n * E - E / 2n});
+    });
     it("W-T82: no wallet limit stays off whatever the balance", () => {
         expect(quickCommits(10_000n * E, 0n, 0n, 100_000n * E)).toEqual({min: 10_000n * E, upTo: null});
     });

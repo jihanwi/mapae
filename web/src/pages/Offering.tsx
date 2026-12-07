@@ -51,13 +51,13 @@ function useAllocation(offering: string | undefined, account: string | undefined
     });
 }
 
-/** W-T39: the detail page's local state (commit amount, refund panel "started" / "refunded" /
- *  error, disclosure editor mode, draft, addendum text and message, form touch state, the approval
- *  bookkeeping) belongs to one offering and one wallet: a new key drops all of it. */
 /** " token" for exactly one whole token, " tokens" otherwise (W-T82); `tokens` is the 18-decimal
  *  amount before formatting. */
 const unitFor = (copy: ReturnType<typeof useCopy>, tokens: bigint) => (tokens === 10n ** 18n ? copy.offering.unitOne : copy.offering.unit);
 
+/** W-T39: the detail page's local state (commit amount, refund panel "started" / "refunded" /
+ *  error, disclosure editor mode, draft, addendum text and message, form touch state, the approval
+ *  bookkeeping) belongs to one offering and one wallet: a new key drops all of it. */
 export function offeringViewKey(addr: string | undefined, account: string | undefined): string {
     return `${(addr ?? "").toLowerCase()}:${(account ?? "").toLowerCase()}`;
 }
