@@ -2,14 +2,15 @@
 // - EIP-6963 discovery (wagmi multiInjectedProviderDiscovery): 1 wallet → connect directly,
 //   2+ wallets → let the user pick (name + icon).
 // - No discovered wallet but window.ethereum present → generic injected connector.
-// - Neither → "noWallet": a toast on desktop; on a mobile browser the "open in a wallet app" modal
-//   (W-T17). Connect failures are classified (rejected / pending / unknown).
+// - Neither → "noWallet": a toast on desktop (the first-time guide instead when it is available,
+//   W-T78); on a mobile browser the "open in a wallet app" modal (W-T17). Connect failures are classified (rejected / pending / unknown).
 // - No chainId is passed to connect: the wallet connects on whatever chain it is on, and a wrong
 //   chain is handled afterwards by useSwitchToGiwa (nav button / onboarding step 1).
 import {useCallback, useState} from "react";
 import {Connector, useConnect, useConnectors} from "wagmi";
 import {useCopy} from "../copy";
 import {useToast} from "../components/tx";
+import {useTryGuide} from "../components/tryGuideContext";
 import {classifyConnectError} from "../lib/connectError";
 import {isMobileBrowser} from "../lib/share";
 
@@ -24,10 +25,12 @@ export function useWalletConnect(opts?: {onSuccess?: () => void}) {
     const {connect, isPending} = useConnect();
     const [choices, setChoices] = useState<readonly Connector[] | null>(null);
     const [openInApp, setOpenInApp] = useState(false);
+    const openGuide = useTryGuide(); // null when the flag is off or outside the app shell (waitlist)
     const noWallet = useCallback(() => {
         if (onMobile()) setOpenInApp(true);
+        else if (openGuide) openGuide();
         else push({kind: "error", text: tr.errors.noWallet});
-    }, [push, tr]);
+    }, [push, tr, openGuide]);
 
     const fail = useCallback(
         (err: unknown) => {

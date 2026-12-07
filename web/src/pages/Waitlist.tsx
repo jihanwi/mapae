@@ -19,6 +19,7 @@ import {isRefCode, walletMessage} from "../../api/_lib/waitlist";
 import {DEFAULT_TITLE, useTitle} from "../lib/title";
 import {LOGO_SRC, TeaserStage, WaitlistLabel, WaitlistNote} from "../WaitlistShell";
 import {WAITLIST_ONLY} from "../lib/waitlistOnly";
+import {FLAGS} from "../lib/flags";
 
 const short = (a: string) => `${a.slice(0, 6)}…${a.slice(-4)}`;
 const BTN = "h-12 py-0 inline-flex items-center justify-center";
@@ -55,6 +56,14 @@ export default function Waitlist() {
     return (
         <>
             {q.data.joined ? <Joined s={q.data} notice={notice} /> : <Join notice={notice} />}
+            {/* W-T78: a plain external link (never a route), only with VITE_FEATURE_WAITLIST_APP_LINK */}
+            {FLAGS.waitlistAppLink && (
+                <div className="w-full box-border px-5 sm:px-6 pb-7 flex justify-center">
+                    <a href={FLAGS.waitlistAppLink} target="_blank" rel="noopener noreferrer" className={SECONDARY_LINK}>
+                        {t.appLink}
+                    </a>
+                </div>
+            )}
             <Notes />
         </>
     );

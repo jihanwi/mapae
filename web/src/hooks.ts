@@ -283,6 +283,8 @@ export function useOnboarding() {
         verified: (reads.data?.[1]?.result as boolean | undefined) ?? false,
         ethBalance: eth.data?.value,
         isError: failed,
+        /** The reads have answered (false while loading or without a wallet). */
+        ready: reads.data !== undefined,
     };
 }
 

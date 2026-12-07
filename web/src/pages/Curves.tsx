@@ -20,6 +20,7 @@ import {useCurveMeta} from "../hooks/meta";
 import {useNicknames} from "../hooks/nicknames";
 import {WalletLink} from "../components/WalletLink";
 import {useTitle} from "../lib/title";
+import {useTryGuide} from "../components/tryGuideContext";
 import {NonStandardTicker} from "../components/TickerBadge";
 
 // Layout note (390px): fluid padding, every text block is min-w-0 + truncate, and below lg each row
@@ -325,6 +326,7 @@ function Tagline() {
 
 function HomeIntro() {
     const tr = useCopy();
+    const openGuide = useTryGuide();
     return (
         <div className="min-w-0">
             <h1 className="m-0 font-serif text-[30px] sm:text-[46px] font-bold leading-[1.18]">
@@ -349,6 +351,12 @@ function HomeIntro() {
                     {tr.homeRows.ctaOffering}
                 </Link>
             </div>
+            {/* W-T78: only with VITE_FEATURE_TRY_GUIDE=1 */}
+            {openGuide && (
+                <button onClick={openGuide} className="mt-3 inline-flex items-center min-h-[44px] text-[14px] text-hanji-400 hover:text-hanji-100 underline underline-offset-4">
+                    {tr.tryGuide.homeLink}
+                </button>
+            )}
         </div>
     );
 }

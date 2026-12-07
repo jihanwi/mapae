@@ -59,7 +59,7 @@ export function OnboardingProvider({children}: {children: ReactNode}) {
     );
 }
 
-function Step({n, title, done, children}: {n: number; title: string; done: boolean; children?: ReactNode}) {
+export function Step({n, title, done, children}: {n: number; title: string; done: boolean; children?: ReactNode}) {
     return (
         <div className={`border-t border-ink-700 py-4 ${done ? "opacity-60" : ""}`}>
             <div className="flex items-center gap-2.5 mb-2">
