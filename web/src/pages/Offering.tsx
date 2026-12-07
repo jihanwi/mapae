@@ -54,6 +54,10 @@ function useAllocation(offering: string | undefined, account: string | undefined
 /** W-T39: the detail page's local state (commit amount, refund panel "started" / "refunded" /
  *  error, disclosure editor mode, draft, addendum text and message, form touch state, the approval
  *  bookkeeping) belongs to one offering and one wallet: a new key drops all of it. */
+/** " token" for exactly one whole token, " tokens" otherwise (W-T82); `tokens` is the 18-decimal
+ *  amount before formatting. */
+const unitFor = (copy: ReturnType<typeof useCopy>, tokens: bigint) => (tokens === 10n ** 18n ? copy.offering.unitOne : copy.offering.unit);
+
 export function offeringViewKey(addr: string | undefined, account: string | undefined): string {
     return `${(addr ?? "").toLowerCase()}:${(account ?? "").toLowerCase()}`;
 }
@@ -205,6 +209,7 @@ function OfferingView() {
 
     // krwBalance reads 0 while not connected or still loading: only a balance that was really
     // read caps "Up to limit" (W-T82)
+    const estTokens = o.price > 0n ? (amountWei * 10n ** 18n) / o.price : 0n;
     const quick = quickCommits(minC, wl, myCommitted, account && walletReady ? krwBalance : undefined);
     const statusBadge = o.settled ? <Badge kind="neutral">{copy.badge.settled}</Badge>
         : o.refunding ? <Badge kind="neutral">{copy.badge.refunding}</Badge>
@@ -326,7 +331,7 @@ function OfferingView() {
                                     ))}
                                 </div>
                                 <div className="text-[12px] text-hanji-400 mb-4">
-                                    ≈ <span className="num">{o.price > 0n ? fmt((amountWei * 10n ** 18n) / o.price) : "0"}</span>{copy.offering.unit}
+                                    ≈ <span className="num">{fmt(estTokens)}</span>{unitFor(copy, estTokens)}
                                 </div>
                                 {gate === "connect" ? (
                                     <PrimaryBtn className="w-full" onClick={wc.connectWallet} disabled={wc.isPending}>{copy.connect}</PrimaryBtn>
@@ -420,7 +425,7 @@ function InfoGrid({o, walletLimit, minCommit}: {o: OfferingInfo; walletLimit: bi
     const copy = useCopy();
     const rows: [string, string][] = [
         [copy.terms.price, copy.offering.perToken(fmt(o.price, 0))],
-        [copy.offering.saleQty, `${fmt(o.qSale, 2)}${copy.offering.unit}`], // C1: (고정 공급) 라벨 제거
+        [copy.offering.saleQty, `${fmt(o.qSale, 2)}${unitFor(copy, o.qSale)}`], // C1: (고정 공급) 라벨 제거
         [copy.offering.minCommit, minCommit > 0n ? `${fmt(minCommit, 0)} KRWs` : "—"], // 9-b: 최소 응모 표기
         [copy.offering.walletLimit, walletLimit > 0n ? `${fmt(walletLimit, 0)} KRWs` : "—"],
         [copy.offering.ifMissed, o.refundMode === 0 ? copy.terms.refundAll : copy.terms.refundPartial],
@@ -517,7 +522,7 @@ function SettledPanel({o, account, alloc, claimed, myCommitted, claim}: {
                 <SecondaryBtn className="w-full" disabled>{copy.offering.claimed}</SecondaryBtn>
             ) : (
                 <TxButton className="w-full" action={claim(alloc)}>
-                    {copy.offering.claimWith(fmt(alloc.allocation, 2), copy.offering.unit, alloc.refund > 0n)}
+                    {copy.offering.claimWith(fmt(alloc.allocation, 2), unitFor(copy, alloc.allocation), alloc.refund > 0n)}
                 </TxButton>
             )}
             <p className="text-[12px] text-hanji-400 mt-3 mb-0 text-center">{copy.offering.recheckNote}</p>
