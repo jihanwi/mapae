@@ -10,7 +10,7 @@ import {labelOf, useOfferings, useParticipantCounts, OfferingInfo} from "../hook
 import {Badge, CardSkeleton, Eyebrow, Gauge, Medallion, NetError, PRIMARY_CLS, TextSkeleton} from "../components/ui";
 import {NumText} from "../components/NumText";
 import {ALLOC_README} from "../lib/allocationUrl";
-import {offeringSections} from "../lib/offeringList";
+import {offeringSections, pctText} from "../lib/offeringList";
 import {changeLabel} from "../lib/homeList";
 import {countdown, fmt} from "../lib/format";
 import {bpsPct, spanText} from "../lib/proceedsText";
@@ -95,7 +95,7 @@ function OpenCard({o, participants, lockDuration, now}: {o: OfferingInfo; partic
                             <span className="text-[12px] text-hanji-400"> {copy.offering.targetOf} <span className="num">{fmt(o.raiseTarget, 0)}</span> KRWs</span>
                         </span>
                         <span className="num text-[15px] text-brass-400">
-                            {pctNum.toFixed(0)}%{pctNum > 100 ? ` · ${copy.home.over}` : ""}
+                            {pctText(o.totalCommitted, o.raiseTarget)}{pctNum > 100 ? ` · ${copy.home.over}` : ""}
                         </span>
                     </div>
                     <div className="mt-2">

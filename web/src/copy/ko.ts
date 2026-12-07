@@ -122,6 +122,12 @@ export const ko = {
         closeCta: "공모 종료",
         closedEmpty: "응모 없이 종료된 공모예요",
         refundingNote: "환불이 진행 중이에요",
+        /** W-T77: why the offering is in refunds (lib/offeringPhase refundReason) */
+        reason: {
+            empty: "응모 없이 마감돼 공모가 닫혔어요",
+            missed: "목표 금액에 못 미쳐 응모금을 전액 돌려드려요",
+            timeout: "정산 기한 안에 정산되지 않아 전액 환불로 바뀌었어요",
+        },
         claimCta: (n: string) => `환불 받기 · ${n} KRWs`,
         claimLabel: "환불 받기",
         refunded: (n: string) => `환불 받았어요 · ${n} KRWs`,
@@ -396,6 +402,8 @@ export const ko = {
         committedTotal: "현재 모금액",
         myCommit: "내 응모액",
         commitCta: "응모하기",
+        /** W-T77: the commit panel's button for a connected wallet that is not verified yet */
+        verifyCta: "실명 인증하기 (데모)",
         commitMore: "증액하기",
         approveCommit: "승인 후 응모", // W-T37: L0 의 "승인 후 매수" 와 같은 방식
         approveCommitMore: "승인 후 증액",

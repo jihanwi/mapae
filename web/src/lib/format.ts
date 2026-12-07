@@ -131,9 +131,22 @@ export function fmtAxisPrice(wei: bigint, locale: string): string {
     return `0${dot}0${sub(m[1].length)}${m[2]}`;
 }
 
-/** W-T41: date and time in the UI locale (en-US or ko-KR). `withYear` adds the year. */
-export function fmtWhen(ms: number, locale: string, withYear = false): string {
-    return new Date(ms).toLocaleString(locale, {...(withYear ? {year: "numeric" as const} : {}), month: "long", day: "numeric", hour: "2-digit", minute: "2-digit"});
+/** "UTC+9", "UTC-3:30", "UTC" for the viewer's offset at `sec`. */
+export function utcOffsetLabel(sec: number): string {
+    const off = -new Date(sec * 1000).getTimezoneOffset();
+    if (off === 0) return "UTC";
+    const sign = off > 0 ? "+" : "-";
+    const a = Math.abs(off);
+    const h = Math.floor(a / 60);
+    const m = a % 60;
+    return `UTC${sign}${h}${m ? `:${String(m).padStart(2, "0")}` : ""}`;
+}
+
+/** W-T41: date and time in the UI locale (en-US or ko-KR). `withYear` adds the year; `withZone`
+ *  (W-T77) adds the viewer's offset, "12월 1일 오후 07:38 (UTC+9)". */
+export function fmtWhen(ms: number, locale: string, withYear = false, withZone = false): string {
+    const s = new Date(ms).toLocaleString(locale, {...(withYear ? {year: "numeric" as const} : {}), month: "long", day: "numeric", hour: "2-digit", minute: "2-digit"});
+    return withZone ? `${s} (${utcOffsetLabel(Math.floor(ms / 1000))})` : s;
 }
 
 /** W-T41: a whole number with the locale's grouping (comma in both en-US and ko-KR). */

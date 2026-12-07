@@ -1,5 +1,5 @@
 import {describe, expect, it} from "vitest";
-import {agoOf, fmt, fmtAxisMcap, fmtAxisPrice, fmtCeil, fmtRound, fmtSig, sanitizeAmountInput} from "./format";
+import {agoOf, fmt, fmtAxisMcap, fmtAxisPrice, fmtCeil, fmtRound, fmtSig, fmtWhen, sanitizeAmountInput, utcOffsetLabel} from "./format";
 
 const E12 = 10n ** 12n;
 const E18 = 10n ** 18n;
@@ -93,5 +93,19 @@ describe("chart axis labels", () => {
         expect(fmtAxisPrice(10n ** 13n * 5n, "en-US")).toBe("0.0₄5"); // 0.00005
         expect(fmtAxisPrice(10n ** 14n * 5n, "en-US")).toBe("0.0005"); // 3 zeros: plain
         expect(fmtAxisPrice(12_345n * 10n ** 14n, "en-US")).toBe("1.235");
+    });
+});
+
+describe("W-T77: fmtWhen with the viewer's time zone", () => {
+    const ms = Date.UTC(2026, 11, 1, 10, 38);
+    it("withZone appends the UTC offset of that moment; without it nothing changes", () => {
+        const zone = utcOffsetLabel(ms / 1000);
+        expect(zone).toMatch(/^UTC([+-]\d{1,2}(:\d{2})?)?$/);
+        for (const locale of ["ko-KR", "en-US"]) {
+            const plain = fmtWhen(ms, locale);
+            expect(plain).not.toContain("UTC");
+            expect(fmtWhen(ms, locale, false, true)).toBe(`${plain} (${zone})`);
+            expect(fmtWhen(ms, locale, true, true)).toBe(`${fmtWhen(ms, locale, true)} (${zone})`);
+        }
     });
 });

@@ -13,7 +13,7 @@ import {addendumProblems, cleanText, DisclosureDoc, docProblems, EMPTY_DOC, LIMI
 import {DisclosureForm, problemText} from "./DisclosureForm";
 import {Eyebrow, PrimaryBtn, SecondaryBtn, TextSkeleton} from "./ui";
 
-const whenIn = (iso: string, locale: string) => fmtWhen(new Date(iso).getTime(), locale, true);
+const whenIn = (iso: string, locale: string) => fmtWhen(new Date(iso).getTime(), locale, true, true);
 
 function Block({title, children}: {title: string; children: React.ReactNode}) {
     return (

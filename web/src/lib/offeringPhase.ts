@@ -73,6 +73,20 @@ export function afterDeadline(p: PhaseInput): AfterDeadline {
     return {kind: "awaitSettle", emergencyAt: p.deadline + timeout};
 }
 
+/** W-T77: why an offering is in refunds, from the values already read (no extra chain read).
+ *    "empty":   nobody committed (the zero-commit close of v3.4-L1, or an older offering closed empty)
+ *    "missed":  AllOrNothing and the target was not reached (enableRefunds, or emergencyRefund later)
+ *    "timeout": everything else. A Partial offering with commitments, or one that reached its
+ *               target, can only enter refunds through emergencyRefund after SETTLE_TIMEOUT.
+ *  null when the offering is not in refunds. */
+export type RefundReason = "empty" | "missed" | "timeout";
+export function refundReason(o: {refunding: boolean; phase?: number; refundMode: number; totalCommitted: bigint; raiseTarget: bigint}): RefundReason | null {
+    if (!isRefundState(o)) return null;
+    if (o.totalCommitted === 0n) return "empty";
+    if (o.refundMode === 0 && o.totalCommitted < o.raiseTarget) return "missed";
+    return "timeout";
+}
+
 /** W-T47 (decision 61): an offering in refunds. Its totalCommitted is a record that refunds do not
  *  lower, so screens label it "at close". From the values already read (refunding flag, phase 4 =
  *  Refunding); no extra chain read. */

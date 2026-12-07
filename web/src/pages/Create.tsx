@@ -27,7 +27,7 @@ import {modalLabel} from "../components/CurveTradePanel";
 import {draftValid, MetaFields, SaveStatus} from "../components/MetaForm";
 import {draftHasContent, emptyDraft, MetaDraft, useSaveMeta} from "../hooks/meta";
 import {titleOf, useTitle} from "../lib/title";
-import {checkStart, earliestMinutes, launchArgs, parseLocalDateTime, QUICK_DELAYS, StartCheck, startLabel, StartMode, toLocalInput, utcOffsetLabel} from "../lib/launchOptions";
+import {checkStart, earliestMinutes, launchArgs, minStartInputSec, parseLocalDateTime, QUICK_DELAYS, StartCheck, startLabel, StartMode, toLocalInput, utcOffsetLabel} from "../lib/launchOptions";
 
 type QuoteKind = "KRWs" | "ETH";
 type QuoteConfig = {registered: boolean; enabled: boolean; decimals: number; curveVirtualQuote: bigint};
@@ -477,7 +477,7 @@ export default function Create() {
                                         <input
                                             type="datetime-local"
                                             value={startSec !== null ? toLocalInput(startSec) : ""}
-                                            min={toLocalInput(clock + r.minStartDelay)}
+                                            min={toLocalInput(minStartInputSec(clock, r.minStartDelay))}
                                             max={toLocalInput(clock + r.maxStartDelay)}
                                             onChange={(e) => {
                                                 setStartSec(parseLocalDateTime(e.target.value));

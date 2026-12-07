@@ -1,5 +1,5 @@
 import {describe, expect, it} from "vitest";
-import {afterDeadline, allowsZeroCommitClose, PhaseInput} from "./offeringPhase";
+import {afterDeadline, allowsZeroCommitClose, PhaseInput, refundReason} from "./offeringPhase";
 import {ko} from "../copy/ko";
 import {en} from "../copy/en";
 import {OFFERING_CONSTS} from "../contracts/offeringBoundsL1";
@@ -112,5 +112,38 @@ describe("v3.4-L1: closing an offering nobody committed to", () => {
         expect(en.refund.closeCta).toBe("Close offering");
         expect(en.refund.closedEmpty).toBe("This offering closed with no commitments.");
         for (const s of [en.refund.closeNote, en.refund.closeCta, en.refund.closedEmpty, en.offeringCreate.gate.active]) expect(s).not.toMatch(/[\u3131-\u318E\uAC00-\uD7A3]/);
+    });
+});
+
+describe("W-T77: why an offering is in refunds (refundReason)", () => {
+    const E18 = 10n ** 18n;
+    const r = {refunding: true, phase: 4, refundMode: 1, totalCommitted: 50_000n * E18, raiseTarget: 5_000_000n * E18};
+    it("empty: nobody committed, in either mode", () => {
+        expect(refundReason({...r, totalCommitted: 0n})).toBe("empty");
+        expect(refundReason({...r, refundMode: 0, totalCommitted: 0n})).toBe("empty");
+    });
+    it("missed: full-refund mode below the target", () => {
+        expect(refundReason({...r, refundMode: 0})).toBe("missed");
+        expect(refundReason({...r, refundMode: 0, totalCommitted: r.raiseTarget - 1n})).toBe("missed");
+    });
+    it("timeout: a sold-part-only offering with commitments, or a target that was reached, only refunds after the settle timeout", () => {
+        expect(refundReason(r)).toBe("timeout");
+        expect(refundReason({...r, refundMode: 0, totalCommitted: r.raiseTarget})).toBe("timeout");
+        expect(refundReason({...r, refunding: false, phase: 4})).toBe("timeout");
+    });
+    it("not in refunds: no reason", () => {
+        expect(refundReason({...r, refunding: false, phase: 1})).toBeNull();
+        expect(refundReason({...r, refunding: false, phase: undefined})).toBeNull();
+    });
+    it("copy: one sentence per reason, in both languages", () => {
+        expect(ko.refund.reason).toEqual({
+            empty: "응모 없이 마감돼 공모가 닫혔어요",
+            missed: "목표 금액에 못 미쳐 응모금을 전액 돌려드려요",
+            timeout: "정산 기한 안에 정산되지 않아 전액 환불로 바뀌었어요",
+        });
+        for (const k of ["empty", "missed", "timeout"] as const) {
+            expect(en.refund.reason[k].length).toBeGreaterThan(0);
+            expect(en.refund.reason[k]).not.toMatch(/[\u3131-\u318E\uAC00-\uD7A3]/);
+        }
     });
 });

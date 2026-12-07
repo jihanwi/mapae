@@ -36,7 +36,7 @@ export function StartBadge({startTime, compact = false}: {startTime: bigint; com
     const tr = useCopy();
     const left = useStartsIn(startTime);
     const far = dayScale(left);
-    const when = far ? startLabel(startTime, tr.locale) : hms(left);
+    const when = far ? startLabel(startTime, tr.locale, true) : hms(left);
     if (compact && left > 0) {
         // two unbreakable pieces, so a narrow row breaks between them, never inside the date
         return (
@@ -87,7 +87,7 @@ export function PreStartPanel({c}: {c: LaunchCurve & {priorityMaxHolding: bigint
                 {left <= 0 ? "00:00:00" : dayScale(left) ? tr.launch.daysHours(daysHours(left).d, daysHours(left).h) : hms(left)}
             </div>
             {left <= 0 && <div className="mt-2 text-[13px] text-brass-400">{tr.launch.opening}</div>}
-            <div className="num mt-3 text-[14px] text-hanji-100">{tr.launch.opensAt(startLabel(c.startTime, tr.locale))}</div>
+            <div className="num mt-3 text-[14px] text-hanji-100">{tr.launch.opensAt(startLabel(c.startTime, tr.locale, true))}</div>
             <ul className="m-0 mt-5 p-0 list-none text-left flex flex-col gap-2 text-[13px] text-hanji-100 border-t border-ink-700 pt-4">
                 <li>{tr.launch.rulePriority(min)}</li>
                 <li>{tr.launch.ruleCap(min, capPct(c.priorityMaxHolding))}</li>

@@ -1,5 +1,5 @@
 import {describe, expect, it} from "vitest";
-import {commitBlock, CommitGuardInput, isIssuerWallet} from "./commitGuard";
+import {commitBlock, commitGate, CommitGuardInput, isIssuerWallet} from "./commitGuard";
 import {ko} from "../copy/ko";
 import {humanError} from "./errors";
 
@@ -50,5 +50,26 @@ describe("commit checks before any approval (W-T36)", () => {
     });
     it("a commit revert named IssuerCannotCommit shows the same sentence", () => {
         expect(humanError(new Error("execution reverted: IssuerCannotCommit()"), ko)).toBe("발행자는 자기 공모에 응모할 수 없어요");
+    });
+});
+
+describe("W-T77: the commit panel's button (commitGate)", () => {
+    const A = "0x00000000000000000000000000000000000000a1";
+    it("no wallet: connect, whatever else", () => {
+        expect(commitGate({account: undefined, wrongChain: false, verified: false})).toBe("connect");
+        expect(commitGate({account: undefined, wrongChain: true, verified: true})).toBe("connect");
+    });
+    it("wrong chain before verification", () => {
+        expect(commitGate({account: A, wrongChain: true, verified: false})).toBe("switch");
+        expect(commitGate({account: A, wrongChain: true, verified: true})).toBe("switch");
+    });
+    it("connected on GIWA Sepolia: verify first, then the usual commit", () => {
+        expect(commitGate({account: A, wrongChain: false, verified: false})).toBe("verify");
+        expect(commitGate({account: A, wrongChain: false, verified: true})).toBe("commit");
+    });
+    it("the button labels reuse the nav's words", () => {
+        expect(ko.connect).toBe("지갑 연결");
+        expect(ko.wrongChain).toBe("GIWA Sepolia로 전환");
+        expect(ko.offering.verifyCta).toBe("실명 인증하기 (데모)");
     });
 });

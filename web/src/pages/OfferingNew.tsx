@@ -167,7 +167,7 @@ function BurnNote({v}: {v: Values}) {
     return allocationBps(v).burn > 0 ? <p className="m-0 mt-3 text-[12px] text-hanji-400">{copy.terms.allocationNote}</p> : null;
 }
 
-const atIn = (ms: number, locale: string) => fmtWhen(ms, locale);
+const atIn = (ms: number, locale: string) => fmtWhen(ms, locale, false, true);
 
 /** Terms table shared by the derived box (step 1) and the confirm step (step 3). */
 function termRows(v: Values, b: ChainBounds, copy: Copy): [string, string][] {
