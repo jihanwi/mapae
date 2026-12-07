@@ -1,5 +1,7 @@
 import {describe, expect, it} from "vitest";
-import {ChainBounds, checkCreate, createParams, CreateForm, DEFAULT_FORM, deadlineFor, derive, parseKrw, parsePct} from "./createOffering";
+import {ChainBounds, checkCreate, createParams, CreateForm, DEFAULT_FORM, deadlineFor, derive, parseKrw, parsePct, rangeHints} from "./createOffering";
+import {en} from "../copy/en";
+import {ko} from "../copy/ko";
 import {OFFERING_CONSTS} from "../contracts/offeringBoundsL1";
 
 const E = 10n ** 18n;
@@ -141,3 +143,82 @@ describe("W-T40: v3.3-L1 offering fee 0", () => {
         expect(d.proceeds.upfront + d.proceeds.locked + d.proceeds.krwSeed).toBe(d.proceeds.raised);
     });
 });
+
+describe("W-T81: allowed ranges shown up front", () => {
+    it("price and raise target hints name both bounds from the fixture", () => {
+        const h = rangeHints(DEFAULT_FORM, B, en);
+        expect(h.price).toBe("Allowed: 1,000 KRWs to 100,000 KRWs");
+        expect(h.raiseTarget).toContain("5,000,000 KRWs");
+        expect(h.raiseTarget).toContain("500,000,000 KRWs");
+        expect(h.durationHours).toBe(en.offeringCreate.hintRange(en.offering.hours(String(OFFERING_CONSTS.MIN_DURATION / 3600n)), en.offering.hours(String(OFFERING_CONSTS.MAX_DURATION / 3600n))));
+        expect(rangeHints(DEFAULT_FORM, B).price).toBe("허용 범위: 1,000 KRWs–100,000 KRWs");
+    });
+    it("the raise floor is the larger of guide.minRaise and the factory minRaise", () => {
+        const h = rangeHints(DEFAULT_FORM, {...B, minRaise: 9_000_000n * E}, en);
+        expect(h.raiseTarget).toContain("9,000,000 KRWs");
+    });
+    it("wallet limit: 'set the target first' until the raise target is valid, then the % and KRWs range", () => {
+        expect(rangeHints({...OK, raiseTarget: ""}, B, en).walletLimit).toBe(en.offeringCreate.hintWalletLimitFirst);
+        expect(rangeHints({...OK, raiseTarget: "abc"}, B, en).walletLimit).toBe(en.offeringCreate.hintWalletLimitFirst);
+        // parses but out of range: still no range, checkCreate gives no wallet-limit range error either
+        expect(rangeHints({...OK, raiseTarget: "1000"}, B, en).walletLimit).toBe(en.offeringCreate.hintWalletLimitFirst);
+        expect(rangeHints({...OK, raiseTarget: "10,000,000"}, B, en).walletLimit).toBe("0.1% to 30% of the target (10,000–3,000,000 KRWs)");
+        expect(rangeHints({...OK, raiseTarget: "10,000,000"}, B).walletLimit).toBe("모금 목표의 0.1–30% (10,000–3,000,000 KRWs)");
+    });
+    it("hint and range error always name the same lo and hi", () => {
+        const cases: Partial<CreateForm>[] = [
+            {price: "999"}, {price: "100001"},
+            {raiseTarget: "4999999"}, {raiseTarget: "500000001"},
+            {durationHours: "1"}, {durationHours: "999"},
+            {salePct: "0"}, {salePct: "100"},
+            {issuerPct: "100"},
+            {lpPct: "0"}, {lpPct: "100"},
+            {vestingDays: "0"}, {vestingDays: "999999"},
+            {upfrontPct: "99"},
+            {lockValue: "0"}, {lockValue: "999999"},
+            {withSponsorship: true, sponsorBurnPct: "99"},
+        ];
+        for (const copy of [en, ko]) {
+            for (const patch of cases) {
+                const f = {...OK, ...patch};
+                const k = (Object.keys(patch) as (keyof CreateForm)[]).find((x) => x !== "withSponsorship")!;
+                const error = checkCreate(f, B, copy).errors[k];
+                const hint = rangeHints(f, B, copy)[k];
+                expect(error, `${k} ${JSON.stringify(patch)}`).toBeDefined();
+                // recover lo / hi from the hint by building both strings from one pair of markers
+                const [lo, hi] = splitRange(copy.offeringCreate.hintRange("\u0001", "\u0002"), hint!);
+                expect(error).toBe(copy.offeringCreate.err.range(lo, hi));
+            }
+        }
+    });
+    it("lock cliff: the 'up to' hint and the 'at most' error name the same maximum", () => {
+        const f = {...OK, lockCliffValue: "999999"};
+        for (const copy of [en, ko]) {
+            const max = splitOne(copy.offeringCreate.hintAtMost("\u0001"), rangeHints(f, B, copy).lockCliffValue!);
+            expect(checkCreate(f, B, copy).errors.lockCliffValue).toBe(copy.offeringCreate.err.atMost(max));
+        }
+    });
+    it("wallet limit: the hint and the error carry the same four values", () => {
+        const f = {...OK, raiseTarget: "10000000", walletLimit: "1"};
+        expect(checkCreate(f, B, en).errors.walletLimit).toBe(en.offeringCreate.err.walletLimit("0.1", "30", "10,000", "3,000,000"));
+        expect(rangeHints(f, B, en).walletLimit).toBe(en.offeringCreate.hintWalletLimit("0.1", "30", "10,000", "3,000,000"));
+    });
+});
+
+/** "prefix<lo>mid<hi>suffix" template (markers \u0001, \u0002) applied backwards to a real string. */
+function splitRange(template: string, text: string): [string, string] {
+    const [prefix, rest] = template.split("\u0001");
+    const [mid, suffix] = rest.split("\u0002");
+    const body = text.slice(prefix.length, text.length - suffix.length);
+    // lo and hi may contain the separator's characters, so try every split point that fits
+    for (let i = body.indexOf(mid); i !== -1; i = body.indexOf(mid, i + 1)) {
+        const lo = body.slice(0, i);
+        const hi = body.slice(i + mid.length);
+        if (template.replace("\u0001", lo).replace("\u0002", hi) === text && lo !== "" && hi !== "") return [lo, hi];
+    }
+    throw new Error(`no split for ${text}`);
+}
+function splitOne(template: string, text: string): string {
+    const [prefix, suffix] = template.split("\u0001");
+    return text.slice(prefix.length, text.length - suffix.length);
+}

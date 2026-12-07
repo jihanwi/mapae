@@ -24,7 +24,8 @@ import {allocationText} from "../components/ChainTerms";
 import {allocationBps} from "../lib/offeringMath";
 import {RunFn, TxButton} from "../components/tx";
 import {PrimaryBtn, SecondaryBtn, Skeleton} from "../components/ui";
-import {ChainBounds, checkCreate, createParams, CreateForm, DEFAULT_FORM, deadlineFor, derive, Values} from "../lib/createOffering";
+import {RELATED, showError} from "./offeringNewErrors";
+import {ChainBounds, checkCreate, createParams, CreateForm, DEFAULT_FORM, deadlineFor, derive, rangeHints, Values} from "../lib/createOffering";
 import {DisclosureDoc, docProblems, EMPTY_DOC, normalizeDoc} from "../../api/_lib/disclosure";
 import {fmt} from "../lib/format";
 import {bpsPct, spanText} from "../lib/proceedsText";
@@ -40,13 +41,7 @@ const CREATE_ABI = [
 const DRAFT_ID = "new";
 const inputCls = "w-full box-border bg-ink-900 border border-ink-700 rounded-input px-3.5 py-3 text-[15px] text-hanji-100 outline-none focus:border-brass-400";
 
-/** Fields whose change can raise another field's cross error (cliff vs length). */
-export const RELATED: Partial<Record<keyof CreateForm | "allocation", readonly (keyof CreateForm)[]>> = {
-    lockCliffValue: ["lockValue", "lockUnit", "lockCliffUnit"],
-    vestingCliffDays: ["vestingDays"],
-    minCommit: ["walletLimit"],
-    walletLimit: ["raiseTarget"],
-};
+export {RELATED};
 
 /** Factory bands, the FeeRouter L1 table and the name limit, in one multicall. */
 function useBounds(): {bounds: ChainBounds | null; failed: boolean} {
@@ -232,8 +227,14 @@ export default function OfferingNew() {
     };
     // W-T36: a cross check shows as soon as either field of the pair was touched (the error sits
     // on the cliff field, which the issuer may never edit when only the length changes)
-    const errOf = (k: keyof CreateForm | "allocation") =>
-        check && (showAll || k === "allocation" || [k, ...(RELATED[k] ?? [])].some((f) => touched.has(f))) ? check.errors[k] : undefined;
+    // An empty field that only qualifies through its pair keeps its range hint (showError).
+    const errOf = (k: keyof CreateForm | "allocation") => {
+        if (!check) return undefined;
+        const show =
+            k === "allocation" ||
+            showError({showAll, touchedSelf: touched.has(k), touchedRelated: (RELATED[k] ?? []).some((f) => touched.has(f)), empty: form[k] === ""});
+        return show ? check.errors[k] : undefined;
+    };
 
     if (!bounds) {
         return (
@@ -297,13 +298,15 @@ export default function OfferingNew() {
         </div>
     );
 
-    const krw = (k: keyof CreateForm, label: string, hint?: string) => (
-        <Field label={label} error={errOf(k)} hint={hint}>
+    // Allowed ranges under each input from the start (W-T81); Field hides a hint while its error shows.
+    const hints = rangeHints(form, bounds, copy);
+    const krw = (k: keyof CreateForm, label: string) => (
+        <Field label={label} error={errOf(k)} hint={hints[k]}>
             <input className={`${inputCls} tabular-nums`} inputMode="numeric" value={form[k] as string} onChange={(e) => set(k, e.target.value.replace(/[^\d,]/g, "") as never)} />
         </Field>
     );
     const num = (k: keyof CreateForm, label: string, decimals = false) => (
-        <Field label={label} error={errOf(k)}>
+        <Field label={label} error={errOf(k)} hint={hints[k]}>
             <input className={`${inputCls} tabular-nums`} inputMode={decimals ? "decimal" : "numeric"} value={form[k] as string}
                 onChange={(e) => set(k, e.target.value.replace(decimals ? /[^\d.]/g : /[^\d]/g, "") as never)} />
         </Field>
@@ -318,8 +321,7 @@ export default function OfferingNew() {
     return (
         <div className="max-w-page mx-auto px-4 sm:px-8 pt-8 sm:pt-10 pb-16 sm:pb-20">
             <Link to="/offerings" className="text-[14px]">← {copy.nav.offeringList}</Link>
-            <h1 className="m-0 mt-4 mb-2 text-[24px] sm:text-[28px] font-bold">{t.title}</h1>
-            <p className="m-0 mb-5 text-[13px] text-hanji-400">{t.tierNote}</p>
+            <h1 className="m-0 mt-4 mb-5 text-[24px] sm:text-[28px] font-bold">{t.title}</h1>
             {stepNav}
             {gate && (
                 <div className="rounded-input px-4 py-3.5 mb-5 text-[14px] text-brass-400 border border-brass-600 bg-ink-900">
@@ -373,13 +375,13 @@ export default function OfferingNew() {
                     </Section>
                     <Section title={t.sections.proceeds}>
                         {num("upfrontPct", t.upfrontPct, true)}
-                        <Field label={t.lockValue} error={errOf("lockValue")}>
+                        <Field label={t.lockValue} error={errOf("lockValue")} hint={hints.lockValue}>
                             <div className="flex gap-2">
                                 <input className={`${inputCls} tabular-nums flex-1 min-w-0`} inputMode="numeric" value={form.lockValue} onChange={(e) => set("lockValue", e.target.value.replace(/[^\d]/g, ""))} />
                                 {unitPick("lockUnit")}
                             </div>
                         </Field>
-                        <Field label={t.lockCliffValue} error={errOf("lockCliffValue")}>
+                        <Field label={t.lockCliffValue} error={errOf("lockCliffValue")} hint={hints.lockCliffValue}>
                             <div className="flex gap-2">
                                 <input className={`${inputCls} tabular-nums flex-1 min-w-0`} inputMode="numeric" value={form.lockCliffValue} onChange={(e) => set("lockCliffValue", e.target.value.replace(/[^\d]/g, ""))} />
                                 {unitPick("lockCliffUnit")}
