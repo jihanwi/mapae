@@ -1,5 +1,5 @@
 import {useEffect, useMemo, useState} from "react";
-import {afterDeadline, allowsZeroCommitClose, isRefundState, refundReason} from "../lib/offeringPhase";
+import {afterDeadline, allowsZeroCommitClose, isRefundState} from "../lib/offeringPhase";
 import {guideSteps, offeringGuide, type Guide, type GuideStage} from "../lib/offeringGuide";
 import {allocationUrl} from "../lib/allocationUrl";
 import {Link, useParams} from "react-router-dom";
@@ -162,7 +162,6 @@ function OfferingView() {
     // W-T77: the button's kind, chosen before the guard's reasons
     const gate = commitGate({account, wrongChain: !!account && chainId !== giwaSepolia.id, verified});
     const noGas = ethBalance === 0n;
-    const whyRefund = refundReason(o);
     // W-T75: the step and the "what to do now" line, from the values read above
     const guide: Guide = offeringGuide({
         settled: o.settled,
@@ -244,8 +243,6 @@ function OfferingView() {
                             </span>
                             {statusBadge}
                         </div>
-                        {/* W-T77: why the offering is in refunds (the terms may say "sold part only") */}
-                        {whyRefund && <p className="m-0 mt-2 text-[13px] text-hanji-100">{copy.refund.reason[whyRefund]}</p>}
                     </div>
                 </div>
                 {live ? (
