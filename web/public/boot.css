@@ -1,0 +1,7 @@
+/* W-T83: first paint before the app bundle runs. index.html ships this placeholder inside #root and
+   React replaces it on mount. A file (not inline) because the CSP allows style-src 'self' only. */
+html, body { margin: 0; background: #1A1510; }
+.boot { min-height: 100vh; min-height: 100dvh; display: flex; align-items: center; justify-content: center; }
+.boot-logo { height: 56px; width: auto; animation: boot-pulse 2.4s ease-in-out infinite; }
+@keyframes boot-pulse { 0%, 100% { opacity: 0.35; } 50% { opacity: 1; } }
+@media (prefers-reduced-motion: reduce) { .boot-logo { animation: none; opacity: 0.8; } }

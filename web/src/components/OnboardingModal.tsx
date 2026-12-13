@@ -4,6 +4,7 @@
 // KRWs balance for KRWs curves (ADDR_V3.mockKRW faucet, capped by the contract's FAUCET_CAP).
 // Layout note (390px): the panel is w-full with a max width and mx-4 gutter; it scrolls inside
 // (max-h + overflow-y-auto) when taller than the viewport.
+import {GasFaucetLinks} from "./GasFaucetLinks";
 import {createContext, ReactNode, useCallback, useContext, useState} from "react";
 import {Abi} from "viem";
 import {useAccount, useBalance, useReadContracts, useWriteContract} from "wagmi";
@@ -199,9 +200,7 @@ function OnboardingModal({args, onClose}: {args: OpenArgs; onClose: () => void})
                 {isConnected && noGas && (
                     <div className="mt-2 rounded-input px-4 py-3 text-[13px] text-brass-400" style={{background: "rgba(195,154,59,.08)", border: "1px solid rgba(195,154,59,.3)"}}>
                         {tr.onboardingV3.needGas}{" "}
-                        <a href={tr.onboarding.gasFaucetUrl} target="_blank" rel="noreferrer">
-                            {tr.onboardingV3.gasFaucet}
-                        </a>
+                        <GasFaucetLinks label={tr.onboardingV3.gasFaucet} />
                     </div>
                 )}
                 {isConnected && readFailed && <p className="m-0 mt-2 text-[13px] text-error">{tr.onboardingV3.readError}</p>}

@@ -35,7 +35,22 @@ export function refPrice(c: Pick<HomeCurve, "address" | "virtualQuote">, server:
     return s?.refPriceWad ? BigInt(s.refPriceWad) : openingPrice(c);
 }
 
-export const changeOf = (c: HomeCurve, server: ServerSummary | undefined) => changeBps(currentPrice(c), refPrice(c, server));
+/** Change over the summary's window. W-T83: with no trade in the window the price did not move, so
+ *  the answer is 0 even when `current` (a graduated token's live pool spot) and `ref` (the last
+ *  trade's average executed price) differ. `tradesInWindow` is the server row's count for the
+ *  window the summary was built for (undefined = no row or no server answer: plain changeBps). */
+export function windowChangeBps(current: bigint | undefined, ref: bigint | undefined, tradesInWindow: number | undefined): bigint | undefined {
+    if (tradesInWindow === 0) return 0n;
+    return changeBps(current, ref);
+}
+
+/** Trades of `c` in the summary's window (the field is named trades24h for any window); undefined
+ *  without a server answer or a row. */
+export const tradesInWindow = (c: Pick<HomeCurve, "address">, server: ServerSummary | undefined): number | undefined =>
+    server?.curves[addrKey(c.address)]?.trades24h;
+
+export const changeOf = (c: HomeCurve, server: ServerSummary | undefined) =>
+    windowChangeBps(currentPrice(c), refPrice(c, server), tradesInWindow(c, server));
 
 /** "+12.3%", "-4.5%", "0.0%"; 1000% and above as a whole number with grouping ("+1,234%"). */
 export function changeLabel(bps: bigint, locale: string): {text: string; tone: "up" | "down" | "flat"} {

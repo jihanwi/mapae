@@ -2,13 +2,13 @@
 // Wait until it reports at least `needed` before re-quoting / simulating the trade.
 
 export type WaitOpts = {tries?: number; delayMs?: number; sleep?: (ms: number) => Promise<void>};
-export const ALLOWANCE_TRIES = 12;
+export const ALLOWANCE_TRIES = 28; // W-T83: 12 (about 8 s) was too short on GIWA Sepolia
 export const ALLOWANCE_DELAY_MS = 700;
 export const RESIMULATE_DELAY_MS = 1_000;
 export const sleepMs = (ms: number) => new Promise<void>((r) => setTimeout(r, ms));
 
-/** Reads the allowance once, then up to `tries` more times `delayMs` apart (12 x 700 ms by
- *  default, about 8 s). True as soon as it covers `needed`; a failed read counts as "not yet". */
+/** Reads the allowance once, then up to `tries` more times `delayMs` apart (28 x 700 ms by
+ *  default, about 20 s). True as soon as it covers `needed`; a failed read counts as "not yet". */
 export async function waitForAllowance(read: () => Promise<bigint>, needed: bigint, o: WaitOpts = {}): Promise<boolean> {
     const tries = o.tries ?? ALLOWANCE_TRIES;
     const delay = o.delayMs ?? ALLOWANCE_DELAY_MS;

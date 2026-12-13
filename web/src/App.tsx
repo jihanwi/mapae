@@ -1,3 +1,4 @@
+import {GasFaucetLinks} from "./components/GasFaucetLinks";
 import {Link, NavLink, Outlet, useLocation} from "react-router-dom";
 import {useAccount, useDisconnect, useReadContract, useWriteContract} from "wagmi";
 import {useWalletConnect} from "./hooks/useWalletConnect";
@@ -223,7 +224,7 @@ function OnboardingStrip() {
                     <div className="rounded-input px-4 py-2.5 mb-2 text-[13px] text-brass-400"
                         style={{background: "rgba(195,154,59,.08)", border: "1px solid rgba(195,154,59,.3)"}}>
                         {tr.onboarding.needGas}{" "}
-                        <a href={tr.onboarding.gasFaucetUrl} target="_blank" rel="noreferrer">{tr.onboarding.gasFaucet}</a>
+                        <GasFaucetLinks />
                     </div>
                 )}
                 <div className="flex items-center gap-x-5 gap-y-1 flex-wrap text-[13px]">

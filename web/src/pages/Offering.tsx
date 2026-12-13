@@ -1,3 +1,4 @@
+import {GasFaucetLinks} from "../components/GasFaucetLinks";
 import {useEffect, useMemo, useState} from "react";
 import {afterDeadline, allowsZeroCommitClose, isRefundState} from "../lib/offeringPhase";
 import {guideSteps, offeringGuide, type Guide, type GuideStage} from "../lib/offeringGuide";
@@ -343,7 +344,7 @@ function OfferingView() {
                                         {noGas && (
                                             <p className="text-[12px] text-brass-400 mt-2 mb-0">
                                                 {copy.onboarding.needGas}{" "}
-                                                <a href={copy.onboarding.gasFaucetUrl} target="_blank" rel="noreferrer">{copy.onboarding.gasFaucet}</a>
+                                                <GasFaucetLinks />
                                             </p>
                                         )}
                                     </>

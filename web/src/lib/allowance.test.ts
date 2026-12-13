@@ -28,13 +28,13 @@ describe("waitForAllowance", () => {
         expect(reads.n).toBe(4);
         expect(sleeps).toEqual([700, 700, 700]);
     });
-    it("gives up after 12 re-reads (about 8 s)", async () => {
+    it("gives up after 28 re-reads (about 20 s)", async () => {
         const sleeps: number[] = [];
         const {read, reads} = seq([0n]);
         expect(await waitForAllowance(read, 1n, {sleep: async (ms) => void sleeps.push(ms)})).toBe(false);
-        expect(reads.n).toBe(13);
-        expect(sleeps.length).toBe(12);
-        expect(sleeps.reduce((a, b) => a + b, 0)).toBe(8_400);
+        expect(reads.n).toBe(29);
+        expect(sleeps.length).toBe(28);
+        expect(sleeps.reduce((a, b) => a + b, 0)).toBe(19_600);
     });
 });
 

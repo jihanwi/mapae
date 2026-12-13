@@ -1,7 +1,7 @@
 import {describe, expect, it} from "vitest";
 import {CURVE_SUPPLY, spotPrice, VIRTUAL_TOKEN_RESERVE, WAD} from "./curveMath";
 import type {ServerSummary} from "./chainMerge";
-import {changeBps, changeLabel, changeOf, currentPrice, exactAddressHit, featured, HOME_TABS, HomeCurve, homeTab, leftToGraduate, openingPrice, refPrice, searchCurves, upcomingCount} from "./homeList";
+import {changeBps, changeLabel, changeOf, windowChangeBps, currentPrice, exactAddressHit, featured, HOME_TABS, HomeCurve, homeTab, leftToGraduate, openingPrice, refPrice, searchCurves, upcomingCount} from "./homeList";
 
 type A = `0x${string}`;
 const addr = (n: number) => `0x${n.toString(16).padStart(40, "0")}` as A;
@@ -55,6 +55,22 @@ describe("prices", () => {
         expect(refPrice(c, undefined)).toBeUndefined();
         expect(changeOf(c, undefined)).toBeUndefined();
         expect(changeOf(c, server({}))).toBe(0n);
+    });
+    it("W-T83: no trade in the window is 0.0% even when the live pool spot differs from the last trade price", () => {
+        // BAEKDU on 12/13: trades24h 0, refPriceWad = lastPriceWad (last pool trade's average), pool spot 0.8% lower
+        const ref = 30398958149396432n;
+        const g = curve(1, {graduated: true, poolSpot: (ref * 992n) / 1000n});
+        const quiet = {...row(ref.toString()), trades24h: 0, lastPriceWad: ref.toString()};
+        expect(changeBps(g.poolSpot, ref)).toBe(-80n); // what the list showed
+        expect(changeOf(g, server({[g.address]: quiet}))).toBe(0n);
+        expect(changeLabel(changeOf(g, server({[g.address]: quiet}))!, "ko-KR")).toEqual({text: "0.0%", tone: "flat"});
+        // trades in the window: same as before
+        expect(changeOf(g, server({[g.address]: row(ref.toString())}))).toBe(-80n);
+        expect(windowChangeBps(150n, 100n, 3)).toBe(5000n);
+        expect(windowChangeBps(150n, 100n, undefined)).toBe(5000n);
+        expect(windowChangeBps(150n, 100n, 0)).toBe(0n);
+        // no server answer: unknown, not 0
+        expect(changeOf(g, undefined)).toBeUndefined();
     });
     it("graduated row without a pool spot has no change", () => {
         expect(changeOf(curve(1, {graduated: true}), server({}))).toBeUndefined();
