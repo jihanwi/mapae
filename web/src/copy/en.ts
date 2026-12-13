@@ -56,7 +56,10 @@ export const en = {
         faucetAmount: 100_000n * 10n ** 18n,
         needGas: "You need GIWA Sepolia ETH for gas. Get test ETH first.",
         gasFaucet: "Get test ETH ↗",
-        gasFaucetUrl: "https://docs.giwa.io/get-started/faucets",
+        gasFaucetUrl: "https://faucet.lambda256.io/giwa-sepolia", // W-T83: Nodit faucet first
+        gasFaucetMore: "Other faucets ↗",
+        gasFaucetMoreUrl: "https://docs.giwa.io/get-started/faucets",
+        gasFaucetNote: "The Nodit faucet sends test ETH once you sign up for free and enter your wallet address",
         done: (label: string) => `${label} done`,
         faucetTxLabel: "Get test KRWs",
         verifyTxLabel: "Verify (demo)",

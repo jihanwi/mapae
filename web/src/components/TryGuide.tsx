@@ -2,6 +2,7 @@
 // trade or commit"; each step reads its own state and shows a check when it is finished.
 // Layout follows OnboardingModal: w-full with a max width and an mx-4 gutter at 390px, scrolls
 // inside (max-h + overflow-y-auto), closes on a backdrop click.
+import {GasFaucetLinks} from "./GasFaucetLinks";
 import {ReactNode, useCallback, useEffect, useRef, useState} from "react";
 import {useAccount, useConnectors, useWriteContract} from "wagmi";
 import {useCopy} from "../copy";
@@ -126,9 +127,9 @@ function TryGuideModal({noWalletHint, onClose}: {noWalletHint: boolean; onClose:
 
                 <Step n={3} title={t.gasTitle} done={s.gas}>
                     <p className="m-0 mb-2 text-[13px] text-hanji-400">{t.gasNote}</p>
-                    <a href={tr.onboarding.gasFaucetUrl} target="_blank" rel="noopener noreferrer" className="inline-flex items-center min-h-[32px] text-[13px] text-brass-400 hover:text-hanji-100">
-                        {tr.onboarding.gasFaucet}
-                    </a>
+                    <div className="text-[13px]">
+                        <GasFaucetLinks primaryClassName="inline-flex items-center min-h-[32px] text-brass-400 hover:text-hanji-100" />
+                    </div>
                 </Step>
 
                 <Step n={4} title={t.onboardTitle} done={s.onboard}>

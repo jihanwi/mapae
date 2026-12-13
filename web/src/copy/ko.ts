@@ -59,7 +59,10 @@ export const ko = {
         faucetAmount: 100_000n * 10n ** 18n,
         needGas: "가스비로 쓸 GIWA Sepolia ETH가 없어요. 먼저 테스트 ETH를 받아 주세요",
         gasFaucet: "테스트 ETH 받기 ↗",
-        gasFaucetUrl: "https://docs.giwa.io/get-started/faucets",
+        gasFaucetUrl: "https://faucet.lambda256.io/giwa-sepolia", // W-T83: Nodit faucet first
+        gasFaucetMore: "다른 Faucet 보기 ↗",
+        gasFaucetMoreUrl: "https://docs.giwa.io/get-started/faucets",
+        gasFaucetNote: "Nodit Faucet은 무료 가입 후 지갑 주소를 넣으면 받아요",
         // W-T41: moved from App.tsx (same text)
         done: (label: string) => `${label} 완료`,
         faucetTxLabel: "테스트 KRWs 받기",
