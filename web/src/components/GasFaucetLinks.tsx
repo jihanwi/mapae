@@ -1,7 +1,7 @@
 import {useCopy} from "../copy";
 
-/** W-T83: gas faucet links. Primary: the Nodit faucet (needs a free Nodit account, hence the note);
- *  secondary: the GIWA docs page that lists the other faucets. `label` overrides the primary text. */
+/** W-T83: gas faucet links. Primary: the Nodit faucet (the note tells users no account is needed, only
+ *  a wallet address, once every 24 hours); secondary: the GIWA docs page that lists the other faucets. `label` overrides the primary text. */
 export function GasFaucetLinks({label, primaryClassName}: {label?: string; primaryClassName?: string}) {
     const t = useCopy().onboarding;
     return (

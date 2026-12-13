@@ -59,7 +59,7 @@ export const en = {
         gasFaucetUrl: "https://faucet.lambda256.io/giwa-sepolia", // W-T83: Nodit faucet first
         gasFaucetMore: "Other faucets ↗",
         gasFaucetMoreUrl: "https://docs.giwa.io/get-started/faucets",
-        gasFaucetNote: "The Nodit faucet sends test ETH once you sign up for free and enter your wallet address",
+        gasFaucetNote: "The Nodit faucet needs no sign-up: enter your wallet address (once every 24 hours)",
         done: (label: string) => `${label} done`,
         faucetTxLabel: "Get test KRWs",
         verifyTxLabel: "Verify (demo)",

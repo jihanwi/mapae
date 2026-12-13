@@ -62,7 +62,7 @@ export const ko = {
         gasFaucetUrl: "https://faucet.lambda256.io/giwa-sepolia", // W-T83: Nodit faucet first
         gasFaucetMore: "다른 Faucet 보기 ↗",
         gasFaucetMoreUrl: "https://docs.giwa.io/get-started/faucets",
-        gasFaucetNote: "Nodit Faucet은 무료 가입 후 지갑 주소를 넣으면 받아요",
+        gasFaucetNote: "Nodit Faucet은 가입 없이 지갑 주소만 넣으면 받아요 (24시간에 한 번)",
         // W-T41: moved from App.tsx (same text)
         done: (label: string) => `${label} 완료`,
         faucetTxLabel: "테스트 KRWs 받기",
