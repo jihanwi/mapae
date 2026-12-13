@@ -21,11 +21,13 @@
     <meta name="twitter:title" content="MAPAE Waitlist" />
     <meta name="twitter:description" content="Waitlist" />
     <meta name="twitter:image" content="https://mapae.fun/og-waitlist.png" />
+    <link rel="stylesheet" href="./boot.css" />
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css" />
     <link href="https://fonts.googleapis.com/css2?family=Noto+Serif+KR:wght@400;600;700&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet" />
   </head>
   <body>
-    <div id="root"></div>
+    <!-- W-T83: logo only, no text (this file is also the mapae.fun waitlist teaser); React replaces it on mount -->
+    <div id="root"><div class="boot"><img class="boot-logo" src="./logo.png" alt="" /></div></div>
     <script type="module" src="/src/main.tsx"></script>
   </body>
 </html>

@@ -5,6 +5,8 @@ import {Abi} from "viem";
 import {useCopy} from "../copy";
 import {labelOf, useOfferings, useRedeemPeripherals, OfferingInfo} from "../hooks";
 import {Medallion, NetError, PrimaryBtn, Skeleton, TextSkeleton} from "../components/ui";
+import {OpenInWalletApp, WalletPicker} from "../components/WalletPicker";
+import {useWalletConnect} from "../hooks/useWalletConnect";
 import {fmt} from "../lib/format";
 import {TIERS, tierIndex, toNextTier} from "../lib/tier";
 import {MembershipTokenV3Abi} from "../contracts/abisV3";
@@ -90,6 +92,8 @@ export default function Membership() {
     return (
         <div className="max-w-page mx-auto px-4 sm:px-8 pt-8 sm:pt-10 pb-16 sm:pb-20">
             <h1 className="m-0 mb-6 sm:mb-8 text-[24px] sm:text-[28px] font-bold">{copy.membership.title}</h1>
+            {/* W-T83: without a wallet nothing is known, so ask to connect instead of "no tokens" */}
+            {!address && <ConnectPrompt />}
             {rows.map((r) => {
                 const c = labelOf(r.o);
                 const st = r.status;
@@ -107,7 +111,7 @@ export default function Membership() {
                     </Link>
                 );
             })}
-            {holdings.length === 0 ? (rows.length === 0 && (!address || offerings.length === 0 || commits.isSuccess) ? <Empty /> : null) : holdings.map((h) => <Holding key={h.o.address} o={h.o} balance={h.balance} canRedeem={canRedeem(h.o)} />)}
+            {holdings.length === 0 ? (address && rows.length === 0 && (offerings.length === 0 || commits.isSuccess) ? <Empty /> : null) : holdings.map((h) => <Holding key={h.o.address} o={h.o} balance={h.balance} canRedeem={canRedeem(h.o)} />)}
             {SHOW_TIERS && <Ladder holdings={holdings} />}
         </div>
     );
@@ -194,6 +198,25 @@ function Ladder({holdings}: {holdings: {o: OfferingInfo; balance: bigint}[]}) {
                     );
                 })}
             </div>
+        </div>
+    );
+}
+
+/** No wallet connected: the connect button (no wallet found opens the first-time guide with its
+ *  notice, W-T80) and the open-offerings link as the secondary action. */
+function ConnectPrompt() {
+    const copy = useCopy();
+    const wc = useWalletConnect();
+    return (
+        <div className="flex flex-wrap items-center gap-6 sm:gap-7 bg-ink-800 border border-ink-700 rounded-card p-5 sm:p-8">
+            <Medallion char="馬" size={104} dashed />
+            <div className="flex-1" style={{minWidth: 200}}>
+                <div className="text-[17px] font-bold mb-2">{copy.membership.connectTitle}</div>
+                <Link to="/offerings" className="text-[13px]">{copy.membership.emptyCta}</Link>
+            </div>
+            <PrimaryBtn disabled={wc.isPending} onClick={wc.connectWallet}>{copy.connect}</PrimaryBtn>
+            {wc.choices && <WalletPicker choices={wc.choices} onChoose={wc.choose} onClose={wc.closePicker} />}
+            {wc.openInApp && <OpenInWalletApp onClose={wc.closeOpenInApp} />}
         </div>
     );
 }

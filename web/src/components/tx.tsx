@@ -1,10 +1,11 @@
-import {createContext, useCallback, useContext, useEffect, useState, ReactNode} from "react";
+import {createContext, useCallback, useContext, useEffect, useState, useSyncExternalStore, ReactNode} from "react";
 import {useQueryClient} from "@tanstack/react-query";
 import {useAccount, usePublicClient} from "wagmi";
 import {explorerTx, giwaSepolia} from "../config/chain";
 import {humanError, revertName} from "../lib/errors";
 import {useCopy} from "../copy";
 import {catchUpAfterTx} from "../hooks/poke";
+import {approvalWaiting, subscribeApprovalWait} from "../lib/approvalWait";
 import {PrimaryBtn, SecondaryBtn} from "./ui";
 
 type Toast = {id: number; kind: "pending" | "success" | "error"; text: string; hash?: string};
@@ -174,12 +175,24 @@ export function TxButton({
     const globalBusy = useGlobalTxBusy();
     const {isConnected, chainId} = useAccount();
     const wrongChain = isConnected && chainId !== giwaSepolia.id; // #7: 잘못된 네트워크에선 tx 차단
+    // W-T83: between the approve receipt and the trade no tx is in flight (phase idle); the button
+    // that started the action stays disabled with a pending label while the allowance is awaited
+    const [acting, setActing] = useState(false);
+    const waitingApproval = useSyncExternalStore(subscribeApprovalWait, approvalWaiting) && acting;
     const label = wrongChain
         ? tr.hints.switchChain
-        : phase === "wallet" ? tr.tx.pendingWallet : phase === "confirming" ? tr.tx.pendingTx : children;
+        : phase === "wallet" ? tr.tx.pendingWallet : phase === "confirming" ? tr.tx.pendingTx : waitingApproval ? tr.tx.pendingApproval : children;
     const Btn = variant === "primary" ? PrimaryBtn : SecondaryBtn;
+    const onClick = async () => {
+        setActing(true);
+        try {
+            await action(run);
+        } finally {
+            setActing(false);
+        }
+    };
     return (
-        <Btn className={className} disabled={disabled || busy || globalBusy || wrongChain} onClick={() => void action(run)}>
+        <Btn className={className} disabled={disabled || busy || globalBusy || wrongChain || waitingApproval} onClick={() => void onClick()}>
             {label}
         </Btn>
     );

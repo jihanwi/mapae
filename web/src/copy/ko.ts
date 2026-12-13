@@ -537,6 +537,7 @@ export const ko = {
         title: "내 보유",
         empty: "아직 보유한 토큰이 없어요",
         emptyCta: "진행 중인 공모 보러 가기",
+        connectTitle: "지갑을 연결하면 내 응모와 보유 토큰이 보여요",
         holding: "보유",
         share: (p: string) => `총공급의 ${p}%`,
         nextTier: (t: string, n: string) => `${t}까지 ${n}개 더 필요해요`,
@@ -812,6 +813,7 @@ export const ko = {
     tx: {
         pendingWallet: "지갑에서 확인해 주세요…", // H2: 서명 팝업 대기
         pendingTx: "처리하는 중…", // H2: 컨펌 대기
+        pendingApproval: "승인 반영을 기다리는 중…", // W-T83: 승인 후 allowance 반영 대기
         success: "완료됐어요",
         failed: "실패했어요",
         notReady: "지갑 연결을 확인하고 다시 시도해 주세요",
@@ -970,7 +972,7 @@ export const ko = {
         close: "종가",
         volume: "거래대금",
         holdersTitle: "보유자",
-        holdersTotal: (n: number) => `전체 ${n}명`,
+        holdersTotal: (n: number) => `지갑 ${n}명 (커브·풀 제외)`,
         holdersEmpty: "아직 보유자 정보가 없어요",
         share: "보유 비율",
         labelCurve: "본딩커브",
@@ -1177,6 +1179,7 @@ export const ko = {
         // design-token-page: short "excl. Dev" after the verified traders value; progress footer of the chart card
         tabsLabel: "토큰 정보",
         exclDev: "Dev 제외",
+        exclCurvePool: "커브·풀 제외",
         progressLabel: "졸업까지",
         leftWord: "남음",
         copyLink: "링크 복사",

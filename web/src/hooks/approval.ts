@@ -10,6 +10,7 @@ import {useCopy} from "../copy";
 import {giwaSepolia} from "../config/chain";
 import {RunFn, RunOpts, useToast} from "../components/tx";
 import {approvalAlreadySent, SentApproval, waitForAllowance} from "../lib/allowance";
+import {whileApprovalWait} from "../lib/approvalWait";
 
 type Address = `0x${string}`;
 
@@ -46,9 +47,12 @@ export function useApprovalStep(opts: RunOpts, label?: string) {
             sent.current = {token: p.token, spender: p.spender, amount: p.amount};
         }
         if (!client || !address) return {ok: false, justApproved: true};
-        const covered = await waitForAllowance(
-            () => client.readContract({address: p.token, abi: ERC20_APPROVAL_ABI, functionName: "allowance", args: [address, p.spender]}) as Promise<bigint>,
-            p.amount
+        // W-T83: up to about 20 s; the calling button shows tx.pendingApproval meanwhile
+        const covered = await whileApprovalWait(() =>
+            waitForAllowance(
+                () => client.readContract({address: p.token, abi: ERC20_APPROVAL_ABI, functionName: "allowance", args: [address, p.spender]}) as Promise<bigint>,
+                p.amount
+            )
         );
         if (!covered) {
             push({kind: "error", text: tr.tradeGuard.approvalPending});

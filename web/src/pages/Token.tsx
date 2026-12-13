@@ -8,7 +8,7 @@ import {CurveFactoryAbi, MapaePoolV3Abi} from "../contracts/abisV3";
 import {ADDR_V3} from "../contracts/addressesV3";
 import {costToSellOut, grossForNet, marketCapQuote, progressBps, spotPrice, TOTAL_SUPPLY, WAD} from "../lib/curveMath";
 import {MembershipTokenV3Abi} from "../contracts/abisV3";
-import {changeBps, currentPrice, refPrice} from "../lib/homeList";
+import {currentPrice, refPrice, windowChangeBps} from "../lib/homeList";
 import {flowShare} from "../lib/flow";
 import {fmt, fmtCeil, fmtRound, fmtSig, shortAddr} from "../lib/format";
 import {explorerAddr, explorerTx, giwaSepolia} from "../config/chain";
@@ -91,8 +91,8 @@ function Metrics({c}: {c: CurveDetail}) {
     const summary = useChainSummary();
     const holders = useHolders(c.address);
     const server = summary.isSuccess ? summary.data : undefined;
-    const change = changeBps(currentPrice({...c, poolSpot}), refPrice(c, server));
     const row = server?.curves[addrKey(c.address)];
+    const change = windowChangeBps(currentPrice({...c, poolSpot}), refPrice(c, server), row?.trades24h);
     const dp = unit === "ETH" ? 4 : 0;
     const small = <span className="font-sans font-normal text-[12px] text-hanji-400">{unit}</span>;
     const dash = <span className="text-hanji-400">–</span>;
@@ -115,7 +115,16 @@ function Metrics({c}: {c: CurveDetail}) {
                     dash
                 )}
             </StatsItem>
-            <StatsItem label={tr.tokenPage.holders}>{holders.isSuccess ? <span>{holders.data.total.toLocaleString(tr.locale)}</span> : dash}</StatsItem>
+            <StatsItem label={tr.tokenPage.holders}>
+                {holders.isSuccess ? (
+                    <>
+                        <span>{holders.data.total.toLocaleString(tr.locale)}</span>
+                        <span className="font-sans font-normal text-[12px] text-hanji-400">{tr.tokenPage.exclCurvePool}</span>
+                    </>
+                ) : (
+                    dash
+                )}
+            </StatsItem>
             <StatsItem label={tr.homeRows.cols.traders}>
                 <span>{c.verifiedBuyerCount}</span>
                 <span className="font-sans font-normal text-[12px] text-hanji-400">{tr.tokenPage.exclDev}</span>
