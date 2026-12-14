@@ -44,7 +44,7 @@ const inputCls = "w-full box-border bg-ink-900 border border-ink-700 rounded-inp
 export {RELATED};
 
 /** Factory bands, the FeeRouter L1 table and the name limit, in one multicall. */
-function useBounds(): {bounds: ChainBounds | null; failed: boolean} {
+function useBounds(): {bounds: ChainBounds | null; failed: boolean; refetch: () => void} {
     const r = useReadContracts({
         contracts: [
             {address: ADDR_L1.mapaeFactory, abi: MapaeFactoryL1Abi as Abi, functionName: "guide", chainId: giwaSepolia.id},
@@ -55,7 +55,8 @@ function useBounds(): {bounds: ChainBounds | null; failed: boolean} {
         ],
     });
     const failed = r.isError || (r.data?.some((x) => x.status !== "success") ?? false);
-    if (!r.data || failed) return {bounds: null, failed};
+    const refetch = () => void r.refetch();
+    if (!r.data || failed) return {bounds: null, failed, refetch};
     const [g, band, minRaise, fees, maxName] = r.data.map((x) => x.result) as [
         readonly [bigint, bigint, bigint, bigint, number, number],
         {maxUpfrontBps: number; minLockDuration: bigint; maxLockDuration: bigint; maxLockCliff: bigint},
@@ -65,6 +66,7 @@ function useBounds(): {bounds: ChainBounds | null; failed: boolean} {
     ];
     return {
         failed: false,
+        refetch,
         bounds: {
             guide: {minPrice: g[0], maxPrice: g[1], minRaise: g[2], maxRaise: g[3], minWalletLimitBps: Number(g[4]), maxWalletLimitBps: Number(g[5])},
             band: {maxUpfrontBps: Number(band.maxUpfrontBps), minLockDuration: band.minLockDuration, maxLockDuration: band.maxLockDuration, maxLockCliff: band.maxLockCliff},
@@ -203,7 +205,7 @@ export default function OfferingNew() {
     const client = usePublicClient({chainId: giwaSepolia.id});
     const {writeContractAsync} = useWriteContract();
     const {verified} = useOnboarding();
-    const {bounds, failed} = useBounds();
+    const {bounds, failed, refetch: refetchBounds} = useBounds();
     const {active} = useActiveOffering(address);
     const {save} = useSaveDisclosure();
     const [step, setStep] = useState(0);
@@ -238,8 +240,13 @@ export default function OfferingNew() {
 
     if (!bounds) {
         return (
-            <div className="max-w-page mx-auto px-4 sm:px-8 pt-10">
-                {failed ? <p className="text-[14px] text-brass-400">{t.boundsError}</p> : <><p className="text-[13px] text-hanji-400">{t.loading}</p><Skeleton h={300} /></>}
+            <div className="max-w-page mx-auto px-4 sm:px-8 pt-10 pb-12">
+                {failed ? (
+                    <div className="bg-ink-800 border border-ink-700 rounded-card p-6 text-center">
+                        <p className="m-0 mb-4 text-[14px] text-brass-400">{t.boundsError}</p>
+                        <SecondaryBtn onClick={refetchBounds}>{copy.common.retry}</SecondaryBtn>
+                    </div>
+                ) : <><p className="text-[13px] text-hanji-400">{t.loading}</p><Skeleton h={300} /></>}
             </div>
         );
     }

@@ -103,7 +103,6 @@ function TryGuideModal({noWalletHint, onClose}: {noWalletHint: boolean; onClose:
                     )}
                     <Step n={1} title={t.walletTitle} done={s.wallet}>
                         <p className="m-0 mb-2 text-[13px] text-hanji-400">{t.walletNote}</p>
-                        {showHint && <p className="m-0 mb-2 text-[13px] text-hanji-400">{t.walletReload}</p>}
                         <a href={t.walletInstallUrl} target="_blank" rel="noopener noreferrer" className="inline-flex items-center min-h-[32px] text-[13px] text-brass-400 hover:text-hanji-100">
                             {t.walletInstall}
                         </a>
