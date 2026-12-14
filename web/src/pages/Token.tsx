@@ -6,11 +6,12 @@ import {useCopy} from "../copy";
 import {Address, CurveDetail, useCurve, ZERO} from "../hooks/curves";
 import {CurveFactoryAbi, MapaePoolV3Abi} from "../contracts/abisV3";
 import {ADDR_V3} from "../contracts/addressesV3";
-import {costToSellOut, grossForNet, marketCapQuote, progressBps, spotPrice, TOTAL_SUPPLY, WAD} from "../lib/curveMath";
+import {costToSellOut, graduationThreshold, grossForNet, marketCapQuote, progressBps, spotPrice, TOTAL_SUPPLY, WAD} from "../lib/curveMath";
+import {infoCreatedTs, infoShowsStart} from "../lib/tokenInfo";
 import {MembershipTokenV3Abi} from "../contracts/abisV3";
 import {currentPrice, refPrice, windowChangeBps} from "../lib/homeList";
 import {flowShare} from "../lib/flow";
-import {fmt, fmtCeil, fmtRound, fmtSig, shortAddr} from "../lib/format";
+import {fmt, fmtCeil, fmtRound, fmtSig, fmtWhen, shortAddr} from "../lib/format";
 import {explorerAddr, explorerTx, giwaSepolia} from "../config/chain";
 import {useActivity} from "../hooks/activity";
 import {useChainSummary, useFlow, useHolders, useTradeHistory} from "../hooks/chainData";
@@ -538,6 +539,17 @@ function InfoTab({c}: {c: CurveDetail}) {
     const tr = useCopy();
     const unit = quoteUnit(c);
     const {spot, spotError} = usePrice(c);
+    // W-T84: rows from data the page already has. Created time comes from the summary list (the
+    // row is left out without a server answer).
+    const summary = useChainSummary();
+    const createdTs = infoCreatedTs(summary.data?.list, c.address);
+    const startSec = Number(c.startTime);
+    const facts: [string, string][] = [
+        ...(createdTs !== undefined ? ([[tr.tokenPage.infoCreated, fmtWhen(createdTs * 1000, tr.locale, true, true)]] as [string, string][]) : []),
+        ...(infoShowsStart({started: c.started, startSec, createdTs}) ? ([[tr.tokenPage.infoStart, fmtWhen(startSec * 1000, tr.locale, true, true)]] as [string, string][]) : []),
+        [tr.tokenPage.infoSupply, `${(TOTAL_SUPPLY / WAD).toLocaleString(tr.locale)}${tr.curve.tokenUnit}`],
+        [tr.tokenPage.infoThreshold, `${fmt(graduationThreshold(c.virtualQuote), c.isEth ? 6 : 0, tr.locale)} ${unit}`],
+    ];
     return (
         <div className="flex flex-col gap-3 min-w-0">
             <div className="grid grid-cols-2 gap-3">
@@ -547,6 +559,14 @@ function InfoTab({c}: {c: CurveDetail}) {
                     unit={`${unit}${tr.curve.perToken}`}
                 />
                 <Stat label={tr.curve.quoteAsset} value={c.graduated && c.isEth ? "WETH" : unit} />
+            </div>
+            <div className="bg-ink-900 border border-ink-700 rounded-card p-4 sm:p-6">
+                {facts.map(([label, value]) => (
+                    <div key={label} className="flex justify-between gap-3 text-[13px] py-1.5 min-w-0">
+                        <span className="text-hanji-400 flex-none">{label}</span>
+                        <span className="num text-right min-w-0 break-words">{value}</span>
+                    </div>
+                ))}
             </div>
             <Contracts c={c} />
         </div>

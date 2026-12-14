@@ -49,6 +49,7 @@ export const ko = {
         faucetTxLabel: "테스트 KRWs 받기", // 토스트 라벨
     },
     network: "GIWA Sepolia 테스트넷",
+    footer: {testnet: "GIWA Sepolia 테스트넷 데모예요. 여기의 ETH와 KRWs, 토큰은 실제 가치가 없어요"},
     connect: "지갑 연결",
     wrongChain: "GIWA Sepolia로 전환",
     addChain: "GIWA Sepolia 추가",
@@ -713,7 +714,7 @@ export const ko = {
         // 결정 54: 티커 글자 규칙
         symbolRule: "티커는 영문 대문자, 숫자, 한글만 쓸 수 있어요",
         sameTicker: (n: string) => `같은 티커의 토큰이 이미 ${n}개 있어요`,
-        bytes: (n: number, max: number) => `${n} / ${max} 바이트`,
+        bytes: (n: number, max: number) => `${n}/${max}바이트 (한글 1자 = 3바이트)`,
         quote: "거래 통화",
         startPrice: "시작가 (1개당)",
         sellOut: "완판까지 필요한 금액 (수수료 포함)",
@@ -1183,6 +1184,11 @@ export const ko = {
         tabsLabel: "토큰 정보",
         exclDev: "Dev 제외",
         exclCurvePool: "커브·풀 제외",
+        // W-T84: info tab rows
+        infoCreated: "발행 시각",
+        infoSupply: "총공급",
+        infoThreshold: "졸업 기준",
+        infoStart: "거래 시작",
         progressLabel: "졸업까지",
         leftWord: "남음",
         copyLink: "링크 복사",

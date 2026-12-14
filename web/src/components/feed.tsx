@@ -2,15 +2,15 @@
 import {useEffect, useState} from "react";
 import {Copy} from "../copy";
 import {Trade} from "../lib/activity";
+import {browserClockEnv, startClock} from "../lib/clock";
 import {agoOf, fmt, fmtCeil} from "../lib/format";
 
-/** Unix seconds, refreshed every `ms` so "3 min ago" labels move without new data. */
+/** Unix seconds, refreshed every `ms` so "3 min ago" labels move without new data, and at once
+ *  when the page is shown again (W-T84: after sleep or a hidden tab the stored time is stale and a
+ *  day-old trade read "just now" until the next tick). */
 export function useNow(ms = 15_000): number {
     const [now, setNow] = useState(() => Math.floor(Date.now() / 1000));
-    useEffect(() => {
-        const id = setInterval(() => setNow(Math.floor(Date.now() / 1000)), ms);
-        return () => clearInterval(id);
-    }, [ms]);
+    useEffect(() => startClock(setNow, ms, browserClockEnv()), [ms]);
     return now;
 }
 

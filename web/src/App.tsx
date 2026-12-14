@@ -259,6 +259,8 @@ export default function App() {
                         <Outlet />
                     </ActivityProvider>
                 </OnboardingProvider>
+                {/* W-T84: testnet notice on every app route (the waitlist shell is a separate tree) */}
+                <footer className="border-t border-ink-700 px-4 py-6 text-center text-[12px] text-hanji-400">{tr.footer.testnet}</footer>
                 </TryGuideProvider>
             </NicknameProvider>
         </div>
