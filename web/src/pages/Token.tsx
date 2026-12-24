@@ -2,6 +2,7 @@ import {Link, useNavigate, useParams} from "react-router-dom";
 import {addrKey, normalizeAddressParam} from "../lib/address";
 import {useAccount, useReadContract, useReadContracts} from "wagmi";
 import {useEffect, useRef, useState} from "react";
+import {SummaryAge} from "../components/SummaryAge";
 import {useCopy} from "../copy";
 import {Address, CurveDetail, useCurve, ZERO} from "../hooks/curves";
 import {CurveFactoryAbi, MapaePoolV3Abi} from "../contracts/abisV3";
@@ -98,6 +99,8 @@ function Metrics({c}: {c: CurveDetail}) {
     const small = <span className="font-sans font-normal text-[12px] text-hanji-400">{unit}</span>;
     const dash = <span className="text-hanji-400">–</span>;
     return (
+        <>
+        <SummaryAge data={server} failed={summary.isError} />
         <StatsBand oneRowFrom="xl">
             <StatsItem label={tr.curve.marketCap}>
                 <span>{mcap !== undefined ? fmtRound(mcap, dp, tr.locale) : "…"}</span>
@@ -131,6 +134,7 @@ function Metrics({c}: {c: CurveDetail}) {
                 <span className="font-sans font-normal text-[12px] text-hanji-400">{tr.tokenPage.exclDev}</span>
             </StatsItem>
         </StatsBand>
+        </>
     );
 }
 

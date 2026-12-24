@@ -503,14 +503,14 @@ describe("handler: wallet, email, logout", () => {
 
 describe("W-T52: card image (?card=<code>)", () => {
     const FALLBACK = `${ORIGIN}/og-waitlist.png`;
-    it("a joined code: 200 PNG with the position, cached 5 minutes, one query", async () => {
+    it("a joined code: 200 PNG with the position, never shared, one query", async () => {
         const h = harness();
         await h.signIn("codeA");
         const code = h.db.rows()[0].refCode;
         const r = await h.call(`/api/waitlist?card=${code}`);
         expect(r.status).toBe(200);
         expect(r.headers.get("content-type")).toBe("image/png");
-        expect(r.headers.get("cache-control")).toBe("public, s-maxage=300, stale-while-revalidate=600");
+        expect(r.headers.get("cache-control")).toBe("private, no-store");
         expect(h.rendered).toEqual([1]);
         expect(h.db.positionCalls()).toBe(1);
         expect(new Uint8Array(await r.arrayBuffer()).slice(0, 4)).toEqual(new Uint8Array([0x89, 0x50, 0x4e, 0x47]));
@@ -937,4 +937,12 @@ describe("W-T73 callback logs", () => {
             warn.mockRestore();
         }
     });
+});
+
+it("never shares waitlist previews, errors or account reads", async () => {
+    const h = harness();
+    for (const path of ["?share=invalid", "?card=bad&extra=1", "?stats=1", ""]) {
+        const response = await h.call("/api/waitlist" + path, {headers: {cookie: "session=synthetic"}});
+        expect(response.headers.get("cache-control")).toContain("no-store");
+    }
 });

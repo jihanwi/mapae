@@ -2,6 +2,7 @@
 // offerings' children; each offering carries its own factory. Every per-offering read is one multicall
 // over the whole list (no per-offering request chains).
 import {useQuery, useQueryClient} from "@tanstack/react-query";
+import {offeringPoll} from "./lib/offeringPoll";
 import {useAccount, useBalance, usePublicClient, useReadContracts} from "wagmi";
 import {Abi, AbiEvent, Log, parseAbiItem} from "viem";
 import {ADDR_L1, L1_FACTORIES} from "./contracts/addressesV3L1";
@@ -368,15 +369,14 @@ async function getOfferingsApi<T>(query: string): Promise<T | null> {
 }
 
 export function useOfferingsApi(enabled = true) {
-    return useQuery({queryKey: ["chain", "offerings"], enabled, refetchInterval: 15_000, retry: 1, queryFn: () => getOfferingsApi<ApiOfferingList>("")});
+    return useQuery({queryKey: ["chain", "offerings"], enabled, ...offeringPoll, queryFn: () => getOfferingsApi<ApiOfferingList>("")});
 }
 
 export function useOfferingDetailApi(offering: `0x${string}` | undefined) {
     return useQuery({
         queryKey: ["chain", "offering", offering?.toLowerCase()],
         enabled: !!offering,
-        refetchInterval: 15_000,
-        retry: 1,
+        ...offeringPoll,
         queryFn: () => getOfferingsApi<ApiOfferingDetail>(`?offering=${offering!.toLowerCase()}`),
     });
 }
@@ -400,8 +400,7 @@ export function useOfferingHistory<T extends Keyed>(p: {
     const api = useQuery({
         queryKey: ["chain", "offeringFeed", p.offering?.toLowerCase(), p.feed],
         enabled,
-        refetchInterval: 15_000,
-        retry: 1,
+        ...offeringPoll,
         queryFn: () => getOfferingsApi<ApiFeed>(`?offering=${p.offering!.toLowerCase()}&feed=${p.feed}`),
     });
     const apiOk = api.data !== undefined && api.data !== null;

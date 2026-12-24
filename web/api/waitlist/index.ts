@@ -22,7 +22,7 @@ function store(): WaitlistStore {
     };
 }
 
-const deps = () => ({env: process.env, store, fetch, nowSec: () => Math.floor(Date.now() / 1000), renderCard});
+const deps = () => ({env: {...process.env, FEATURE_WAITLIST: process.env.FEATURE_WAITLIST}, store, fetch, nowSec: () => Math.floor(Date.now() / 1000), renderCard});
 
 export const GET = (request: Request) => handleWaitlist(request, deps());
 export const POST = (request: Request) => handleWaitlist(request, deps());

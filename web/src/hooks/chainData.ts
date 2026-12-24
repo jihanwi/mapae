@@ -1,6 +1,8 @@
 // Indexed chain data from /api/chain/* (Vercel Functions over Neon). Same API base as the metadata
 // hook. A failure is an error state for the caller: the list falls back to the browser RPC window,
 // the token page shows a short retry note. No fallback data.
+import {useEffect, useState} from "react";
+import {nextSummaryRead, summaryAge} from "../lib/summaryAge";
 import {Query, useInfiniteQuery, useQuery} from "@tanstack/react-query";
 import {chainUrl} from "../lib/chainUrl";
 import {API_BASE} from "./meta";
@@ -24,7 +26,7 @@ const opts = {staleTime: 60_000, retry: 1} as const;
 export type SummaryWindow = 3600 | 86400;
 
 /** indexedBlock answered by the last catch-up (POST /api/chain/summary). Summary GETs carry it as
- *  v so the 15 s CDN cache cannot hand back a position older than one this tab already saw. */
+ *  v so the short CDN cache cannot hand back a position older than one this tab already saw. */
 let pokedBlock: string | null = null;
 export function notePokedBlock(b: string | null): void {
     if (b !== null && (pokedBlock === null || BigInt(b) > BigInt(pokedBlock))) pokedBlock = b;
@@ -32,11 +34,31 @@ export function notePokedBlock(b: string | null): void {
 
 /** Per-curve numbers for the last `window` seconds (default 24 h, the token page's choice). */
 export function useChainSummary(window: SummaryWindow = 86400) {
-    return useQuery({
+    const q = useQuery({
         queryKey: ["chain", "summary", window],
+        refetchInterval: (query) => nextSummaryRead(query.state.data, Date.now()),
+        refetchIntervalInBackground: false,
         queryFn: () => getJson<ServerSummary>(chainUrl("summary", {window: window === 86400 ? undefined : window}, pokedBlock)),
         ...opts,
     });
+    // React Query keeps the previous data on a failed refetch. Do not use
+    // expired rows for chart merges, version keys or the server-first list.
+    const expires = q.data?.expiresAt;
+    const [, refreshClock] = useState(0);
+    useEffect(() => {
+        if (!expires) return;
+        const check = () => refreshClock(Date.now());
+        const timer = setTimeout(check, Math.max(0, expires - Date.now()));
+        document.addEventListener("visibilitychange", check);
+        return () => {
+            clearTimeout(timer);
+            document.removeEventListener("visibilitychange", check);
+        };
+    }, [expires]);
+    if (summaryAge(q.data, Date.now()) === "expired") {
+        return {...q, data: undefined, isSuccess: false as const, isError: true as const};
+    }
+    return q;
 }
 
 /** The chain data version: the indexer position from the summary (undefined until it loads, null
