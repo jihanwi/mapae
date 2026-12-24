@@ -78,6 +78,7 @@ export function ActivityProvider({enabled, children}: {enabled: boolean; childre
     useEffect(() => {
         if (!enabled || !client) return;
         let stopped = false;
+        let running = false;
         let timer: ReturnType<typeof setTimeout> | undefined;
 
         const getLogs = (fromBlock: bigint, toBlock: bigint) =>
@@ -133,13 +134,18 @@ export function ActivityProvider({enabled, children}: {enabled: boolean; childre
             timer = setTimeout(tick, POLL_MS);
         };
         const tick = async () => {
+            // A hide/show during a pending RPC must not start a second polling loop.
+            if (running || stopped || document.hidden) return;
+            running = true;
             try {
                 await step();
             } catch (e) {
                 console.error("activity poll failed", e);
                 if (!stopped) setRaw((r) => ({...r, error: e}));
+            } finally {
+                running = false;
+                schedule();
             }
-            schedule();
         };
         const onVisible = () => {
             if (document.hidden) {
