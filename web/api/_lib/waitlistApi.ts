@@ -75,10 +75,6 @@ const MAX_POST = 4 * 1024;
 const NO_STORE = {"Cache-Control": "private, no-store"};
 /** W-T72: the operator stats answer (spec: Cache-Control: no-store). */
 const NO_STORE_ONLY = {"Cache-Control": "no-store"};
-const SHARE_CACHE = "s-maxage=300, stale-while-revalidate=3600";
-/** W-T52: a card shows the number at render time; a new number appears within about 5 minutes. */
-export const CARD_CACHE = "public, s-maxage=300, stale-while-revalidate=600";
-
 // ---------------------------------------------------------------------------------------------
 // Signed cookies: base64url(JSON payload) "." base64url(HMAC-SHA256(secret, payload part))
 // ---------------------------------------------------------------------------------------------
@@ -272,7 +268,7 @@ async function card(code: string | null, origin: string, rank: WaitlistRank, dep
         console.error("waitlist card: render failed", e);
         return fallback();
     }
-    return new Response(png as BodyInit, {status: 200, headers: {"content-type": "image/png", "Cache-Control": CARD_CACHE}});
+    return new Response(png as BodyInit, {status: 200, headers: {"content-type": "image/png", ...NO_STORE}});
 }
 
 /** The app with the chosen language (?lang= before the hash, as the app reads it) and the ref. */
@@ -302,6 +298,13 @@ async function stats(request: Request, p: URLSearchParams, deps: WaitlistDeps): 
 }
 
 export async function handleWaitlist(request: Request, deps: WaitlistDeps): Promise<Response> {
+    const response = await routeWaitlist(request, deps);
+    // Includes early errors, referral previews, per-account rank cards and OAuth redirects.
+    if (!response.headers.has("Cache-Control")) response.headers.set("Cache-Control", "private, no-store");
+    return response;
+}
+
+async function routeWaitlist(request: Request, deps: WaitlistDeps): Promise<Response> {
     // W-T72: the operator stats branch, before the flag check (its own order: secret, flag, params)
     if (request.method === "GET") {
         const sp = new URL(request.url).searchParams;
@@ -370,7 +373,7 @@ export async function handleWaitlist(request: Request, deps: WaitlistDeps): Prom
             const code = p.get("share");
             return new Response(waitlistShareHtml(cfg.origin, isRefCode(code) ? code : null), {
                 status: 200,
-                headers: {"content-type": "text/html; charset=utf-8", "Cache-Control": SHARE_CACHE},
+                headers: {"content-type": "text/html; charset=utf-8", ...NO_STORE},
             });
         }
         const action = p.get("action");
