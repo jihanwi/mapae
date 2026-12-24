@@ -80,7 +80,9 @@ export function PokeWatcher() {
     const qc = useQueryClient();
     const {trades, tsOf} = useActivity();
     const summary = useChainSummary();
-    const indexedBlock = summary.isSuccess ? summary.data.indexedBlock : undefined;
+    // While serving snapshots, passive visitors must not turn delayed data
+    // into an indexing POST. Explicit post-transaction catch-up remains independent.
+    const indexedBlock = summary.isSuccess && summary.data.asOf === undefined ? summary.data.indexedBlock : undefined;
     let newest: bigint | undefined;
     for (const t of trades) if (newest === undefined || t.block > newest) newest = t.block;
     const newestTs = newest !== undefined ? tsOf(newest) : undefined;
@@ -90,12 +92,18 @@ export function PokeWatcher() {
             if (nextPokeAt(schedule) !== null) return;
             if (shouldPoke({visible: visible(), indexedBlock, newestLiveBlock: newest, newestLiveTs: newestTs, lastPokeMs, nowMs: Date.now()})) void pokeChain(qc);
         };
-        tick();
-        const id = setInterval(tick, 5_000);
-        document.addEventListener("visibilitychange", tick);
+        let id: ReturnType<typeof setInterval> | undefined;
+        const sync = () => {
+            if (id !== undefined) clearInterval(id);
+            if (!visible() || newest === undefined || indexedBlock === undefined || (indexedBlock !== null && newest <= BigInt(indexedBlock))) return;
+            tick();
+            id = setInterval(tick, 5_000);
+        };
+        sync();
+        document.addEventListener("visibilitychange", sync);
         return () => {
-            clearInterval(id);
-            document.removeEventListener("visibilitychange", tick);
+            if (id !== undefined) clearInterval(id);
+            document.removeEventListener("visibilitychange", sync);
         };
     }, [qc, indexedBlock, newest, newestTs]);
     return null;

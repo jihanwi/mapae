@@ -1,5 +1,6 @@
 import {ClipboardEvent, KeyboardEvent, useEffect, useRef, useState} from "react";
 import {Link, useNavigate, useSearchParams} from "react-router-dom";
+import {SummaryAge} from "../components/SummaryAge";
 import {useCopy} from "../copy";
 import {Address, CurveInfo, useCurves} from "../hooks/curves";
 import {useActivity} from "../hooks/activity";
@@ -474,6 +475,7 @@ export default function Curves() {
                 <HomeIntro />
                 {top && !isError && !isLoading && <FeaturedCard c={top} imageUrl={meta.get(top.address)?.imageUrl} />}
             </div>
+            <SummaryAge data={server} failed={summary.isError} />
             <OfferingStrip className="mb-10 sm:mb-12" />
             <div className="lg:grid lg:grid-cols-[minmax(0,1fr)_320px] lg:gap-8 min-w-0">
                 <div className="min-w-0">

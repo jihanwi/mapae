@@ -4,7 +4,7 @@ import {cors, forbiddenOrigin, json, preflight} from "./http.js";
 import {ensureSchema, getSql, Sql, withSchemaRetry} from "./db.js";
 
 export const CHAIN_CACHE = "s-maxage=120, stale-while-revalidate=600";
-/** /api/chain/summary carries the indexer position (the client's data version): kept short. */
+/** /api/chain/offerings carries the indexer position (the client's data version): kept short. */
 export const SUMMARY_CACHE = "s-maxage=15, stale-while-revalidate=60";
 
 /** `v` is the client's data version (indexedBlock), a cache key only: digits, at most 20. */
@@ -26,25 +26,34 @@ export type ChainGetOpts = {
     /** Query parameters this endpoint reads (besides `v`); anything else is a 400. */
     params: readonly string[];
     cache?: string;
+    /** Only undefined opts into SQL. Errors must never trigger a database fallback. */
+    beforeSql?: (params: URLSearchParams) => Promise<Answer | undefined>;
 };
 
-export type Answer = {status: number; body: unknown};
+export type Answer = {status: number; body: unknown; noStore?: boolean};
 
 export function chainGet(name: string, opts: ChainGetOpts, run: (sql: Sql, params: URLSearchParams) => Promise<Answer>) {
     return {
         GET: async (request: Request): Promise<Response> => {
             const c = cors(request);
-            if (!c.allowed) return forbiddenOrigin(c);
+            const privateHeaders = {...c.headers, "Cache-Control": "private, no-store"};
+            if (!c.allowed) return forbiddenOrigin({...c, headers: privateHeaders});
             const params = new URL(request.url).searchParams;
-            if (!paramsAllowed(params, opts.params)) return json(400, {error: "bad_request"}, c.headers);
+            if (!paramsAllowed(params, opts.params)) return json(400, {error: "bad_request"}, privateHeaders);
             try {
-                const sql = getSql();
-                const r = await withSchemaRetry(`chain/${name}`, () => run(sql, params), () => ensureSchema(sql));
-                const cache: Record<string, string> = r.status === 200 ? {"Cache-Control": opts.cache ?? CHAIN_CACHE} : {};
-                return json(r.status, r.body, {...c.headers, ...cache});
+                let r = await opts.beforeSql?.(params);
+                if (!r) {
+                    const sql = getSql();
+                    r = await withSchemaRetry(`chain/${name}`, () => run(sql, params), () => ensureSchema(sql));
+                }
+                const anonymous = !request.headers.has("cookie") && !request.headers.has("authorization");
+                const headers = r.status === 200 && anonymous && !r.noStore
+                    ? {...c.headers, "Cache-Control": opts.cache ?? CHAIN_CACHE}
+                    : privateHeaders;
+                return json(r.status, r.body, headers);
             } catch (e) {
                 console.error(`chain/${name} failed`, e);
-                return json(503, {error: "unavailable"}, c.headers);
+                return json(503, {error: "unavailable"}, privateHeaders);
             }
         },
         OPTIONS: (request: Request): Response => preflight(request),

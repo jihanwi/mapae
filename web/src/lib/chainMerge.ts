@@ -35,6 +35,9 @@ export type ServerListRow = {
     verifiedBuyers: number;
 };
 export type ServerSummary = {
+    asOf?: number;
+    staleAt?: number;
+    expiresAt?: number;
     indexedBlock: string | null;
     indexedTs: string | null;
     window?: number;

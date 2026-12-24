@@ -143,7 +143,7 @@ export function ActivityProvider({enabled, children}: {enabled: boolean; childre
         };
         const onVisible = () => {
             if (document.hidden) {
-                clearTimeout(timer);
+                if (timer !== undefined) clearTimeout(timer);
                 timer = undefined;
             } else if (timer === undefined) {
                 void tick();
@@ -154,7 +154,7 @@ export function ActivityProvider({enabled, children}: {enabled: boolean; childre
         if (!document.hidden) void tick();
         return () => {
             stopped = true;
-            clearTimeout(timer);
+            if (timer !== undefined) clearTimeout(timer);
             document.removeEventListener("visibilitychange", onVisible);
         };
     }, [enabled, client]);

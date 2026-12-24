@@ -1,12 +1,13 @@
 // W-T73 (W-T84: every 10 minutes): the cron schedule and the two host-bound redirects in web/vercel.json.
 import {describe, expect, it} from "vitest";
+import {SUMMARY_MINUTES} from "./summaryCadence";
 import VERCEL from "../../vercel.json";
 
 type Redirect = {source: string; destination: string; permanent?: boolean; has?: {type: string; value: string}[]};
 
 describe("vercel.json (W-T73)", () => {
-    it("the cron runs every 10 minutes (W-T84)", () => {
-        expect(VERCEL.crons[0].schedule).toBe("*/10 * * * *");
+    it("the index cron and snapshot age policy agree", () => {
+        expect(VERCEL.crons[0].schedule).toBe(`*/${SUMMARY_MINUTES} * * * *`);
     });
     it("exactly two temporary redirects, each bound to a host", () => {
         const r = (VERCEL as unknown as {redirects: Redirect[]}).redirects;

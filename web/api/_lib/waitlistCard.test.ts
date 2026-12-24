@@ -80,7 +80,7 @@ async function decodePng(png: Uint8Array): Promise<{w: number; h: number; bpp: n
         if (type === "IDAT") parts.push(png.subarray(o + 8, o + 8 + len));
         o += 12 + len;
     }
-    const stream = new Blob(parts as BlobPart[]).stream().pipeThrough(new DecompressionStream("deflate"));
+    const stream = new Response(new Blob(parts as BlobPart[])).body!.pipeThrough(new DecompressionStream("deflate"));
     const raw = new Uint8Array(await new Response(stream).arrayBuffer());
     const stride = w * bpp;
     const px = new Uint8Array(h * stride);
